@@ -5,9 +5,9 @@ import '../../core/format.dart';
 import '../../core/sensors.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_typography.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/notice_banner.dart';
-import '../../core/widgets/page_title.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/status_chip.dart';
@@ -38,10 +38,6 @@ class DashboardScreen extends StatelessWidget {
     return AnimatedBuilder(
       animation: state,
       builder: (context, _) {
-        // ----------------------------------------------------
-        // INITIAL LOADING
-        // ----------------------------------------------------
-
         if (state.initialLoading && state.latest == null) {
           return const _DashboardSkeleton();
         }
@@ -54,34 +50,21 @@ class DashboardScreen extends StatelessWidget {
           onRefresh: () => state.refresh(manual: true),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
             children: [
-              // =================================================
-              // PAGE HEADER
-              // =================================================
+              // ------------------------------------------------
+              // DASHBOARD HERO
+              // ------------------------------------------------
 
-              PageTitle(
-                eyebrow: 'Dashboard',
-                title: 'Ringkasan greenhouse',
-                subtitle: Fmt.longDate(DateTime.now()),
-                trailing: state.isDemo
-                    ? const StatusChip(
-                  label: 'Data demo',
-                  tone: ChipTone.demo,
-                  icon: Icons.science_outlined,
-                )
-                    : const StatusChip(
-                  label: 'REST API',
-                  tone: ChipTone.info,
-                  icon: Icons.cloud_outlined,
-                ),
+              _DashboardHero(
+                isDemo: state.isDemo,
               ),
 
               const SizedBox(height: 16),
 
-              // =================================================
+              // ------------------------------------------------
               // DEMO NOTICE
-              // =================================================
+              // ------------------------------------------------
 
               if (state.isDemo) ...[
                 NoticeBanner(
@@ -97,9 +80,9 @@ class DashboardScreen extends StatelessWidget {
                 const SizedBox(height: 10),
               ],
 
-              // =================================================
+              // ------------------------------------------------
               // ERROR NOTICE
-              // =================================================
+              // ------------------------------------------------
 
               if (state.showErrorBanner) ...[
                 NoticeBanner(
@@ -113,12 +96,11 @@ class DashboardScreen extends StatelessWidget {
                 const SizedBox(height: 10),
               ],
 
-              // =================================================
+              // ------------------------------------------------
               // STALE DATA NOTICE
-              // =================================================
+              // ------------------------------------------------
 
-              if (state.showStaleBanner &&
-                  state.error == null) ...[
+              if (state.showStaleBanner && state.error == null) ...[
                 NoticeBanner(
                   title: 'Data basi',
                   message:
@@ -132,78 +114,96 @@ class DashboardScreen extends StatelessWidget {
                 const SizedBox(height: 10),
               ],
 
-              // =================================================
+              // ------------------------------------------------
               // KPI SUMMARY
-              // =================================================
+              // ------------------------------------------------
 
               if (latest != null) ...[
                 KpiStrip(state: state),
-                const SizedBox(height: 14),
+                const SizedBox(height: 20),
               ],
 
-              // =================================================
+              // ------------------------------------------------
               // WEATHER
-              // =================================================
+              // ------------------------------------------------
 
               WeatherWidget(state: state),
 
-              // =================================================
+              // ------------------------------------------------
               // EMPTY STATE
-              // =================================================
+              // ------------------------------------------------
 
               if (latest == null) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: 18),
                 AppSurfaceEmpty(
                   hasError: state.error != null,
                   onRetry: () => state.refresh(manual: true),
                 ),
               ] else ...[
-                // =================================================
+                // ==============================================
                 // DHT22 SENSOR MONITORING
-                // =================================================
+                // ==============================================
 
-                const SizedBox(height: 22),
+                const SizedBox(height: 27),
+
+                const _SectionAccent(
+                  label: 'MICROCLIMATE',
+                ),
+
+                const SizedBox(height: 7),
 
                 SectionHeader(
                   title: 'Monitoring DHT22',
-                  caption: 'Suhu dan kelembapan setiap sensor',
+                  caption: 'Suhu dan kelembapan pada empat titik',
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
 
                 _DhtSensorGrid(
                   readings: latest.dhtSensors,
                 ),
 
-                // =================================================
+                // ==============================================
                 // LUX METER BH1750
-                // =================================================
+                // ==============================================
 
-                const SizedBox(height: 22),
+                const SizedBox(height: 27),
+
+                const _SectionAccent(
+                  label: 'LIGHT ENVIRONMENT',
+                ),
+
+                const SizedBox(height: 7),
 
                 SectionHeader(
                   title: 'Intensitas cahaya',
                   caption: 'Monitoring Lux Meter BH1750',
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
 
                 _LuxMeterPanel(
                   reading: latest.luxMeter,
                 ),
 
-                // =================================================
-                // WATER QUALITY SENSORS
-                // =================================================
+                // ==============================================
+                // WATER QUALITY
+                // ==============================================
 
-                const SizedBox(height: 22),
+                const SizedBox(height: 27),
+
+                const _SectionAccent(
+                  label: 'WATER QUALITY',
+                ),
+
+                const SizedBox(height: 7),
 
                 SectionHeader(
                   title: 'Kualitas air',
                   caption: 'Parameter air nutrisi hidroponik',
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
 
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -231,21 +231,33 @@ class DashboardScreen extends StatelessWidget {
                   value: latest.turbidity,
                 ),
 
-                // =================================================
+                // ==============================================
                 // WATER LEVEL
-                // =================================================
+                // ==============================================
 
-                const SizedBox(height: 22),
+                const SizedBox(height: 27),
+
+                const _SectionAccent(
+                  label: 'WATER RESERVOIR',
+                ),
+
+                const SizedBox(height: 7),
 
                 WaterPanel(
                   level: latest.waterLevel,
                 ),
 
-                // =================================================
-                // LATEST SENSOR DATA TABLE
-                // =================================================
+                // ==============================================
+                // LATEST SENSOR DATA
+                // ==============================================
 
-                const SizedBox(height: 22),
+                const SizedBox(height: 27),
+
+                const _SectionAccent(
+                  label: 'SENSOR RECORDS',
+                ),
+
+                const SizedBox(height: 7),
 
                 SectionHeader(
                   title: 'Data sensor terbaru',
@@ -253,25 +265,31 @@ class DashboardScreen extends StatelessWidget {
                   'Pembacaan terakhir seluruh sensor greenhouse',
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
 
                 _LatestSensorTable(
                   reading: latest,
                   nodeOnline: state.node?.online,
                 ),
 
-                // =================================================
+                // ==============================================
                 // NUTRIENT PUMP MONITORING
-                // =================================================
+                // ==============================================
 
-                const SizedBox(height: 22),
+                const SizedBox(height: 27),
+
+                const _SectionAccent(
+                  label: 'NUTRIENT MANAGEMENT',
+                ),
+
+                const SizedBox(height: 7),
 
                 SectionHeader(
                   title: 'Monitoring pompa nutrisi',
-                  caption: 'Status dan riwayat pemberian nutrisi',
+                  caption: 'Status dan aktivitas pemberian nutrisi',
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
 
                 _NutrientPumpPanel(
                   isActive: state.actuators.nutrientPump,
@@ -279,28 +297,282 @@ class DashboardScreen extends StatelessWidget {
                   isDemo: state.isDemo,
                 ),
 
-                // =================================================
+                // ==============================================
                 // ACTUATOR CONTROL
-                // =================================================
+                // ==============================================
 
-                const SizedBox(height: 22),
+                const SizedBox(height: 27),
+
+                const _SectionAccent(
+                  label: 'SYSTEM CONTROL',
+                ),
+
+                const SizedBox(height: 7),
 
                 SectionHeader(
                   title: 'Kontrol aktuator',
                   caption: 'Empat perangkat pada greenhouse',
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
 
                 ActuatorPanel(
                   state: state,
                   demo: state.isDemo,
                 ),
+
+                const SizedBox(height: 6),
               ],
             ],
           ),
         );
       },
+    );
+  }
+}
+
+// ============================================================
+// DASHBOARD HERO
+// ============================================================
+
+class _DashboardHero extends StatelessWidget {
+  const _DashboardHero({
+    required this.isDemo,
+  });
+
+  final bool isDemo;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 19, 16, 18),
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(27),
+          topRight: Radius.circular(19),
+          bottomRight: Radius.circular(25),
+          bottomLeft: Radius.circular(17),
+        ),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.cream,
+            AppColors.leafLight.withValues(alpha: 0.76),
+            AppColors.sage.withValues(alpha: 0.42),
+          ],
+          stops: const [0, 0.65, 1],
+        ),
+        border: Border.all(
+          color: AppColors.leaf.withValues(alpha: 0.12),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.leafDark.withValues(alpha: 0.07),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(26),
+          topRight: Radius.circular(18),
+          bottomRight: Radius.circular(24),
+          bottomLeft: Radius.circular(16),
+        ),
+        child: Stack(
+          children: [
+            // Abstract botanical form.
+            Positioned(
+              right: -37,
+              top: -48,
+              child: Transform.rotate(
+                angle: -0.35,
+                child: Container(
+                  width: 160,
+                  height: 135,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.22),
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(80),
+                      topRight: Radius.circular(35),
+                      bottomRight: Radius.circular(88),
+                      bottomLeft: Radius.circular(44),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            Positioned(
+              right: 27,
+              bottom: -56,
+              child: Transform.rotate(
+                angle: 0.32,
+                child: Container(
+                  width: 112,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    color: AppColors.leaf.withValues(alpha: 0.075),
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(52),
+                      topRight: Radius.circular(35),
+                      bottomRight: Radius.circular(57),
+                      bottomLeft: Radius.circular(34),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            // Decorative leaf mark.
+            Positioned(
+              right: 14,
+              top: 19,
+              child: Transform.rotate(
+                angle: -0.35,
+                child: Icon(
+                  Icons.eco_rounded,
+                  size: 47,
+                  color: AppColors.leafDark.withValues(alpha: 0.14),
+                ),
+              ),
+            ),
+
+            // Hero content.
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: AppColors.leaf,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Text(
+                      'GREENHOUSE OVERVIEW',
+                      style: AppType.inter(
+                        9,
+                        weight: 700,
+                        color: AppColors.leafDark,
+                        letterSpacing: 1.45,
+                      ),
+                    ),
+                    const Spacer(),
+                    StatusChip(
+                      label: isDemo ? 'DEMO' : 'LIVE SOURCE',
+                      tone: isDemo ? ChipTone.demo : ChipTone.success,
+                      icon: isDemo
+                          ? Icons.science_outlined
+                          : Icons.cloud_done_outlined,
+                      dense: true,
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 13),
+
+                Text(
+                  'Ringkasan greenhouse',
+                  style: AppType.fraunces(
+                    25,
+                    color: AppColors.forestDeep,
+                  ).copyWith(
+                    fontWeight: FontWeight.w600,
+                    height: 1.15,
+                    letterSpacing: -0.45,
+                  ),
+                ),
+
+                const SizedBox(height: 6),
+
+                Text(
+                  Fmt.longDate(DateTime.now()),
+                  style: AppType.inter(
+                    11.5,
+                    color: AppColors.leafDark.withValues(alpha: 0.78),
+                    weight: 500,
+                  ),
+                ),
+
+                const SizedBox(height: 15),
+
+                Container(
+                  height: 1,
+                  width: 64,
+                  decoration: BoxDecoration(
+                    color: AppColors.leaf.withValues(alpha: 0.38),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+
+                const SizedBox(height: 10),
+
+                Text(
+                  'Pantau kondisi lingkungan, kualitas air, '
+                      'dan sistem kendali hidroponik dalam satu tempat.',
+                  style: AppType.inter(
+                    11,
+                    color: AppColors.forestDeep.withValues(alpha: 0.78),
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================
+// SECTION ACCENT
+// ============================================================
+
+class _SectionAccent extends StatelessWidget {
+  const _SectionAccent({
+    required this.label,
+  });
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(
+            color: AppColors.leaf,
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(6),
+              topRight: Radius.circular(2),
+              bottomRight: Radius.circular(6),
+              bottomLeft: Radius.circular(2),
+            ),
+          ),
+        ),
+        const SizedBox(width: 7),
+        Text(
+          label,
+          style: AppType.inter(
+            9,
+            weight: 700,
+            color: AppColors.leaf,
+            letterSpacing: 1.35,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -322,14 +594,7 @@ class _LatestSensorTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = <_LatestSensorRow>[];
 
-    // --------------------------------------------------------
-    // FOUR CONFIGURED DHT22 SENSORS
-    // --------------------------------------------------------
-
-    // Only DHT_01 through DHT_04 are displayed.
-    // Unknown IDs returned by the API are intentionally ignored.
-    // Missing readings are never replaced with fake values.
-
+    // Only the four configured DHT22 sensors are displayed.
     final dhtIds = DhtSensorIds.all;
 
     for (final sensorId in dhtIds) {
@@ -357,18 +622,13 @@ class _LatestSensorTable extends StatelessWidget {
       );
     }
 
-    // --------------------------------------------------------
-    // LUX METER
-    // --------------------------------------------------------
-
+    // BH1750 Lux Meter.
     final lux = reading.luxMeter;
 
     rows.add(
       _LatestSensorRow(
         sensor: 'Lux Meter BH1750',
-        value: lux == null
-            ? '--'
-            : '${lux.lux.toStringAsFixed(0)} lux',
+        value: lux == null ? '--' : '${lux.lux.toStringAsFixed(0)} lux',
         status: lux == null
             ? 'Belum ada data'
             : lux.online
@@ -383,13 +643,7 @@ class _LatestSensorTable extends StatelessWidget {
       ),
     );
 
-    // --------------------------------------------------------
-    // MAIN NODE STATUS
-    // --------------------------------------------------------
-
-    // Main sensor values use the selected node's connection status.
-    // They do not represent individual sensor heartbeat information.
-
+    // The following values use the selected main node status.
     final nodeStatus = nodeOnline == null
         ? 'Menunggu'
         : nodeOnline!
@@ -402,10 +656,6 @@ class _LatestSensorTable extends StatelessWidget {
         ? AppColors.leafDark
         : AppColors.danger;
 
-    // --------------------------------------------------------
-    // MAIN SENSOR READINGS
-    // --------------------------------------------------------
-
     rows.addAll([
       _LatestSensorRow(
         sensor: 'Suhu utama',
@@ -414,7 +664,6 @@ class _LatestSensorTable extends StatelessWidget {
         statusColor: nodeStatusColor,
         timestamp: reading.timestamp,
       ),
-
       _LatestSensorRow(
         sensor: 'Kelembapan utama',
         value: '${reading.humidity.toStringAsFixed(0)}%',
@@ -422,7 +671,6 @@ class _LatestSensorTable extends StatelessWidget {
         statusColor: nodeStatusColor,
         timestamp: reading.timestamp,
       ),
-
       _LatestSensorRow(
         sensor: 'Sensor pH',
         value: reading.ph.toStringAsFixed(2),
@@ -430,7 +678,6 @@ class _LatestSensorTable extends StatelessWidget {
         statusColor: nodeStatusColor,
         timestamp: reading.timestamp,
       ),
-
       _LatestSensorRow(
         sensor: 'Sensor TDS',
         value: '${reading.tds.toStringAsFixed(0)} ppm',
@@ -438,7 +685,6 @@ class _LatestSensorTable extends StatelessWidget {
         statusColor: nodeStatusColor,
         timestamp: reading.timestamp,
       ),
-
       _LatestSensorRow(
         sensor: 'Sensor kekeruhan',
         value: '${reading.turbidity.toStringAsFixed(1)} NTU',
@@ -446,7 +692,6 @@ class _LatestSensorTable extends StatelessWidget {
         statusColor: nodeStatusColor,
         timestamp: reading.timestamp,
       ),
-
       _LatestSensorRow(
         sensor: 'Level air',
         value: '${reading.waterLevel.toStringAsFixed(0)}%',
@@ -456,98 +701,141 @@ class _LatestSensorTable extends StatelessWidget {
       ),
     ]);
 
-    // --------------------------------------------------------
-    // TABLE CONTAINER
-    // --------------------------------------------------------
-
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(
-          color: AppColors.line.withValues(alpha: 0.72),
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(23),
+          topRight: Radius.circular(17),
+          bottomRight: Radius.circular(22),
+          bottomLeft: Radius.circular(16),
         ),
+        border: Border.all(
+          color: AppColors.line.withValues(alpha: 0.75),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.leafDark.withValues(alpha: 0.035),
+            blurRadius: 13,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: DataTable(
-          headingRowHeight: 42,
-          dataRowMinHeight: 48,
-          dataRowMaxHeight: 58,
-          horizontalMargin: 14,
-          columnSpacing: 22,
-          columns: const [
-            DataColumn(
-              label: Text('Sensor'),
-            ),
-            DataColumn(
-              label: Text('Pembacaan'),
-            ),
-            DataColumn(
-              label: Text('Status'),
-            ),
-            DataColumn(
-              label: Text('Waktu'),
-            ),
-          ],
-          rows: [
-            for (final row in rows)
-              DataRow(
-                cells: [
-                  // Sensor name.
-                  DataCell(
-                    Text(
-                      row.sensor,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall
-                          ?.copyWith(
-                        color: AppColors.ink,
-                        fontWeight: FontWeight.w600,
+      child: ClipRRect(
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(22),
+          topRight: Radius.circular(16),
+          bottomRight: Radius.circular(21),
+          bottomLeft: Radius.circular(15),
+        ),
+        child: Column(
+          children: [
+            // Table introduction.
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(15, 13, 15, 12),
+              color: AppColors.leafLight.withValues(alpha: 0.34),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.table_chart_outlined,
+                    size: 17,
+                    color: AppColors.leafDark,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Ringkasan pembacaan sensor',
+                      style: AppType.inter(
+                        11,
+                        weight: 700,
+                        color: AppColors.forestDeep,
                       ),
                     ),
                   ),
-
-                  // Sensor reading.
-                  DataCell(
-                    Text(
-                      row.value,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall
-                          ?.copyWith(
-                        color: AppColors.ink,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-
-                  // Sensor or node status.
-                  DataCell(
-                    _SensorTableStatus(
-                      label: row.status,
-                      color: row.statusColor,
-                    ),
-                  ),
-
-                  // Latest reading timestamp.
-                  DataCell(
-                    Text(
-                      row.timestamp == null
-                          ? '--'
-                          : _formatClock(row.timestamp!),
-                      style: Theme.of(context)
-                          .textTheme
-                          .labelSmall
-                          ?.copyWith(
-                        color: AppColors.mute,
-                      ),
+                  Text(
+                    '${rows.length} parameter',
+                    style: AppType.inter(
+                      9.5,
+                      weight: 600,
+                      color: AppColors.mute,
                     ),
                   ),
                 ],
               ),
+            ),
+
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: DataTable(
+                headingRowHeight: 42,
+                dataRowMinHeight: 48,
+                dataRowMaxHeight: 58,
+                horizontalMargin: 14,
+                columnSpacing: 22,
+                headingTextStyle: AppType.inter(
+                  10,
+                  weight: 700,
+                  color: AppColors.leafDark,
+                ),
+                dataTextStyle: AppType.inter(
+                  10.5,
+                  color: AppColors.ink,
+                ),
+                dividerThickness: 0.6,
+                columns: const [
+                  DataColumn(label: Text('Sensor')),
+                  DataColumn(label: Text('Pembacaan')),
+                  DataColumn(label: Text('Status')),
+                  DataColumn(label: Text('Waktu')),
+                ],
+                rows: [
+                  for (final row in rows)
+                    DataRow(
+                      cells: [
+                        DataCell(
+                          Text(
+                            row.sensor,
+                            style: AppType.inter(
+                              10.5,
+                              weight: 600,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                        ),
+                        DataCell(
+                          Text(
+                            row.value,
+                            style: AppType.inter(
+                              10.5,
+                              weight: 650,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                        ),
+                        DataCell(
+                          _SensorTableStatus(
+                            label: row.status,
+                            color: row.statusColor,
+                          ),
+                        ),
+                        DataCell(
+                          Text(
+                            row.timestamp == null
+                                ? '--'
+                                : _formatClock(row.timestamp!),
+                            style: AppType.inter(
+                              9.5,
+                              color: AppColors.mute,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -601,17 +889,13 @@ class _SensorTableStatus extends StatelessWidget {
             shape: BoxShape.circle,
           ),
         ),
-
         const SizedBox(width: 6),
-
         Text(
           label,
-          style: Theme.of(context)
-              .textTheme
-              .labelSmall
-              ?.copyWith(
+          style: AppType.inter(
+            9.5,
             color: color,
-            fontWeight: FontWeight.w600,
+            weight: 650,
           ),
         ),
       ],
@@ -633,8 +917,8 @@ class _DhtSensorGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Always render exactly the four configured DHT22 sensors.
-    // Extra or unknown IDs from API are intentionally ignored.
-    // A configured sensor without a reading still gets an empty card.
+    // Unknown API IDs are intentionally ignored.
+    // Missing readings remain empty; no fake values are generated.
 
     final sensorIds = DhtSensorIds.all;
 
@@ -642,12 +926,11 @@ class _DhtSensorGrid extends StatelessWidget {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: sensorIds.length,
-      gridDelegate:
-      const SliverGridDelegateWithFixedCrossAxisCount(
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         crossAxisSpacing: 10,
         mainAxisSpacing: 10,
-        childAspectRatio: 1.30,
+        childAspectRatio: 1.24,
       ),
       itemBuilder: (context, index) {
         final sensorId = sensorIds[index];
@@ -684,7 +967,6 @@ class _DhtSensorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final available = reading != null;
-
     final online = reading?.online ?? false;
 
     final statusColor = !available
@@ -700,133 +982,160 @@ class _DhtSensorCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(
-          color: AppColors.line.withValues(alpha: 0.72),
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(23),
+          topRight: Radius.circular(15),
+          bottomRight: Radius.circular(21),
+          bottomLeft: Radius.circular(16),
         ),
+        border: Border.all(
+          color: AppColors.line.withValues(alpha: 0.76),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.leafDark.withValues(alpha: 0.045),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // --------------------------------------------------
-          // SENSOR ID AND CONNECTION STATUS
-          // --------------------------------------------------
-
-          Row(
-            children: [
-              Icon(
-                Icons.sensors_rounded,
-                size: 17,
-                color: AppColors.leafDark,
-              ),
-
-              const SizedBox(width: 6),
-
-              Expanded(
-                child: Text(
-                  sensorId,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelLarge
-                      ?.copyWith(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w700,
+      child: ClipRect(
+        child: Stack(
+          children: [
+            Positioned(
+              right: -22,
+              top: -27,
+              child: Container(
+                width: 90,
+                height: 75,
+                decoration: BoxDecoration(
+                  color: AppColors.leafLight.withValues(alpha: 0.34),
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(45),
+                    topRight: Radius.circular(24),
+                    bottomRight: Radius.circular(48),
+                    bottomLeft: Radius.circular(23),
                   ),
                 ),
               ),
+            ),
 
-              Container(
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(
-                  color: statusColor,
-                  shape: BoxShape.circle,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Sensor identity.
+                Row(
+                  children: [
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: AppColors.leafLight.withValues(alpha: 0.75),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(11),
+                          topRight: Radius.circular(8),
+                          bottomRight: Radius.circular(12),
+                          bottomLeft: Radius.circular(8),
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.sensors_rounded,
+                        size: 17,
+                        color: AppColors.leafDark,
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        sensorId,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.inter(
+                          11,
+                          weight: 700,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: statusColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
 
-          const Spacer(),
+                const Spacer(),
 
-          // --------------------------------------------------
-          // TEMPERATURE
-          // --------------------------------------------------
-
-          Row(
-            children: [
-              Icon(
-                Icons.thermostat_rounded,
-                size: 17,
-                color: AppColors.mute,
-              ),
-
-              const SizedBox(width: 5),
-
-              Text(
-                temperature == null
-                    ? '--'
-                    : '${temperature.toStringAsFixed(1)} °C',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(
-                  color: AppColors.ink,
-                  fontWeight: FontWeight.w700,
+                // Temperature.
+                Row(
+                  children: [
+                    Icon(
+                      Icons.thermostat_rounded,
+                      size: 16,
+                      color: AppColors.clay,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      temperature == null
+                          ? '--'
+                          : '${temperature.toStringAsFixed(1)} °C',
+                      style: AppType.inter(
+                        17,
+                        weight: 700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
 
-          const SizedBox(height: 8),
+                const SizedBox(height: 7),
 
-          // --------------------------------------------------
-          // HUMIDITY
-          // --------------------------------------------------
-
-          Row(
-            children: [
-              Icon(
-                Icons.water_drop_outlined,
-                size: 16,
-                color: AppColors.mute,
-              ),
-
-              const SizedBox(width: 5),
-
-              Text(
-                humidity == null
-                    ? '--'
-                    : '${humidity.toStringAsFixed(0)}%',
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.copyWith(
-                  color: AppColors.ink,
-                  fontWeight: FontWeight.w600,
+                // Humidity and status.
+                Row(
+                  children: [
+                    Icon(
+                      Icons.water_drop_outlined,
+                      size: 15,
+                      color: AppColors.leaf,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      humidity == null
+                          ? '--'
+                          : '${humidity.toStringAsFixed(0)}%',
+                      style: AppType.inter(
+                        12,
+                        weight: 650,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const Spacer(),
+                    Flexible(
+                      child: Text(
+                        !available
+                            ? 'Belum ada data'
+                            : online
+                            ? 'Online'
+                            : 'Offline',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.inter(
+                          9,
+                          weight: 650,
+                          color: statusColor,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-
-              const Spacer(),
-
-              Text(
-                !available
-                    ? 'Belum ada data'
-                    : online
-                    ? 'Online'
-                    : 'Offline',
-                style: Theme.of(context)
-                    .textTheme
-                    .labelSmall
-                    ?.copyWith(
-                  color: statusColor,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -846,7 +1155,6 @@ class _LuxMeterPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final available = reading != null;
-
     final online = reading?.online ?? false;
 
     final statusColor = !available
@@ -857,29 +1165,63 @@ class _LuxMeterPanel extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(
-          color: AppColors.line.withValues(alpha: 0.72),
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(24),
+          topRight: Radius.circular(17),
+          bottomRight: Radius.circular(22),
+          bottomLeft: Radius.circular(16),
         ),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.card,
+            AppColors.cream.withValues(alpha: 0.75),
+          ],
+        ),
+        border: Border.all(
+          color: AppColors.line.withValues(alpha: 0.76),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.leafDark.withValues(alpha: 0.04),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // --------------------------------------------------
-          // LUX HEADER
-          // --------------------------------------------------
-
           Row(
             children: [
               Container(
-                width: 42,
-                height: 42,
+                width: 43,
+                height: 43,
                 decoration: BoxDecoration(
-                  color: AppColors.leaf.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(12),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      AppColors.leafLight,
+                      AppColors.sage.withValues(alpha: 0.55),
+                    ],
+                  ),
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(16),
+                    topRight: Radius.circular(11),
+                    bottomRight: Radius.circular(17),
+                    bottomLeft: Radius.circular(11),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.leaf.withValues(alpha: 0.10),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
                 ),
                 child: Icon(
                   Icons.light_mode_rounded,
@@ -896,23 +1238,17 @@ class _LuxMeterPanel extends StatelessWidget {
                   children: [
                     Text(
                       'Lux Meter BH1750',
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleSmall
-                          ?.copyWith(
+                      style: AppType.inter(
+                        12,
+                        weight: 700,
                         color: AppColors.ink,
-                        fontWeight: FontWeight.w700,
                       ),
                     ),
-
                     const SizedBox(height: 3),
-
                     Text(
                       reading?.sensorId ?? 'LUX_01',
-                      style: Theme.of(context)
-                          .textTheme
-                          .labelSmall
-                          ?.copyWith(
+                      style: AppType.inter(
+                        10,
                         color: AppColors.mute,
                       ),
                     ),
@@ -921,47 +1257,38 @@ class _LuxMeterPanel extends StatelessWidget {
               ),
 
               Container(
-                width: 8,
-                height: 8,
+                width: 7,
+                height: 7,
                 decoration: BoxDecoration(
                   color: statusColor,
                   shape: BoxShape.circle,
                 ),
               ),
-
               const SizedBox(width: 6),
-
               Text(
                 !available
                     ? 'Menunggu'
                     : online
                     ? 'Online'
                     : 'Offline',
-                style: Theme.of(context)
-                    .textTheme
-                    .labelSmall
-                    ?.copyWith(
+                style: AppType.inter(
+                  10,
                   color: statusColor,
-                  fontWeight: FontWeight.w600,
+                  weight: 650,
                 ),
               ),
             ],
           ),
 
-          const SizedBox(height: 18),
-
-          // --------------------------------------------------
-          // LUX READING
-          // --------------------------------------------------
+          const SizedBox(height: 20),
 
           if (reading == null)
             Text(
               'Belum ada pembacaan intensitas cahaya.',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(
+              style: AppType.inter(
+                12,
                 color: AppColors.mute,
+                height: 1.5,
               ),
             )
           else ...[
@@ -970,41 +1297,35 @@ class _LuxMeterPanel extends StatelessWidget {
               children: [
                 Text(
                   reading!.lux.toStringAsFixed(0),
-                  style: Theme.of(context)
-                      .textTheme
-                      .headlineMedium
-                      ?.copyWith(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w700,
+                  style: AppType.fraunces(
+                    37,
+                    color: AppColors.forestDeep,
+                  ).copyWith(
+                    fontWeight: FontWeight.w600,
+                    height: 1,
                   ),
                 ),
-
-                const SizedBox(width: 7),
-
+                const SizedBox(width: 8),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 5),
                   child: Text(
                     'lux',
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(
+                    style: AppType.inter(
+                      13,
                       color: AppColors.mute,
+                      weight: 600,
                     ),
                   ),
                 ),
               ],
             ),
 
-            const SizedBox(height: 7),
+            const SizedBox(height: 9),
 
             Text(
-              'Terakhir diperbarui: '
-                  '${_formatClock(reading!.timestamp)}',
-              style: Theme.of(context)
-                  .textTheme
-                  .labelSmall
-                  ?.copyWith(
+              'Terakhir diperbarui: ${_formatClock(reading!.timestamp)}',
+              style: AppType.inter(
+                10,
                 color: AppColors.mute,
               ),
             ),
@@ -1034,10 +1355,6 @@ class _NutrientPumpPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = DateTime.now();
 
-    // --------------------------------------------------------
-    // FILTER TODAY'S PUMP ACTIVITIES
-    // --------------------------------------------------------
-
     final todayLogs = logs.where((log) {
       return log.startedAt.year == now.year &&
           log.startedAt.month == now.month &&
@@ -1047,52 +1364,58 @@ class _NutrientPumpPanel extends StatelessWidget {
             (a, b) => b.startedAt.compareTo(a.startedAt),
       );
 
-    // --------------------------------------------------------
-    // TOTAL PUMP DURATION
-    // --------------------------------------------------------
-
     final totalDuration = todayLogs.fold<int>(
       0,
-          (total, log) =>
-      total + (log.calculatedDurationSeconds ?? 0),
+          (total, log) => total + (log.calculatedDurationSeconds ?? 0),
     );
 
     final recentLogs = todayLogs.take(3).toList();
+
+    final pumpColor = isActive ? AppColors.leaf : AppColors.mute;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(
-          color: AppColors.line.withValues(alpha: 0.72),
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(24),
+          topRight: Radius.circular(17),
+          bottomRight: Radius.circular(22),
+          bottomLeft: Radius.circular(16),
         ),
+        border: Border.all(
+          color: AppColors.line.withValues(alpha: 0.75),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.leafDark.withValues(alpha: 0.04),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // --------------------------------------------------
-          // PUMP STATUS
-          // --------------------------------------------------
-
+          // Pump status.
           Row(
             children: [
               Container(
-                width: 42,
-                height: 42,
+                width: 43,
+                height: 43,
                 decoration: BoxDecoration(
-                  color: (isActive
-                      ? AppColors.leaf
-                      : AppColors.mute)
-                      .withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(12),
+                  color: pumpColor.withValues(alpha: 0.10),
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(15),
+                    topRight: Radius.circular(11),
+                    bottomRight: Radius.circular(16),
+                    bottomLeft: Radius.circular(11),
+                  ),
                 ),
                 child: Icon(
                   Icons.water_rounded,
-                  color: isActive
-                      ? AppColors.leafDark
-                      : AppColors.mute,
+                  color: isActive ? AppColors.leafDark : AppColors.mute,
                   size: 23,
                 ),
               ),
@@ -1105,29 +1428,23 @@ class _NutrientPumpPanel extends StatelessWidget {
                   children: [
                     Text(
                       'Pompa nutrisi',
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleSmall
-                          ?.copyWith(
+                      style: AppType.inter(
+                        12,
+                        weight: 700,
                         color: AppColors.ink,
-                        fontWeight: FontWeight.w700,
                       ),
                     ),
-
-                    const SizedBox(height: 3),
-
+                    const SizedBox(height: 4),
                     Text(
                       isActive
                           ? 'Pompa sedang menyala'
                           : 'Pompa tidak aktif',
-                      style: Theme.of(context)
-                          .textTheme
-                          .labelSmall
-                          ?.copyWith(
+                      style: AppType.inter(
+                        10,
                         color: isActive
                             ? AppColors.leafDark
                             : AppColors.mute,
-                        fontWeight: FontWeight.w600,
+                        weight: 550,
                       ),
                     ),
                   ],
@@ -1136,38 +1453,32 @@ class _NutrientPumpPanel extends StatelessWidget {
 
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
+                  horizontal: 12,
+                  vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  color: (isActive
-                      ? AppColors.leaf
-                      : AppColors.mute)
-                      .withValues(alpha: 0.10),
+                  color: pumpColor.withValues(alpha: 0.11),
                   borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: pumpColor.withValues(alpha: 0.12),
+                  ),
                 ),
                 child: Text(
                   isActive ? 'ON' : 'OFF',
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelSmall
-                      ?.copyWith(
-                    color: isActive
-                        ? AppColors.leafDark
-                        : AppColors.mute,
-                    fontWeight: FontWeight.w700,
+                  style: AppType.inter(
+                    10,
+                    color: isActive ? AppColors.leafDark : AppColors.mute,
+                    weight: 700,
+                    letterSpacing: 0.5,
                   ),
                 ),
               ),
             ],
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 19),
 
-          // --------------------------------------------------
-          // DAILY STATISTICS
-          // --------------------------------------------------
-
+          // Daily metrics.
           Row(
             children: [
               Expanded(
@@ -1177,9 +1488,7 @@ class _NutrientPumpPanel extends StatelessWidget {
                   icon: Icons.repeat_rounded,
                 ),
               ),
-
               const SizedBox(width: 10),
-
               Expanded(
                 child: _PumpMetric(
                   label: 'Total durasi',
@@ -1190,19 +1499,16 @@ class _NutrientPumpPanel extends StatelessWidget {
             ],
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 19),
 
-          Divider(
-            color: AppColors.line,
+          Container(
             height: 1,
+            color: AppColors.line.withValues(alpha: 0.8),
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 15),
 
-          // --------------------------------------------------
-          // PUMP HISTORY HEADING
-          // --------------------------------------------------
-
+          // History header.
           Row(
             children: [
               Icon(
@@ -1210,86 +1516,61 @@ class _NutrientPumpPanel extends StatelessWidget {
                 color: AppColors.leafDark,
                 size: 18,
               ),
-
               const SizedBox(width: 7),
-
               Expanded(
                 child: Text(
                   'Aktivitas pompa hari ini',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleSmall
-                      ?.copyWith(
+                  style: AppType.inter(
+                    11.5,
+                    weight: 700,
                     color: AppColors.ink,
-                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
-
               if (isDemo)
-                Text(
-                  'SIMULASI',
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelSmall
-                      ?.copyWith(
-                    color: AppColors.mute,
-                    fontWeight: FontWeight.w700,
-                  ),
+                StatusChip(
+                  label: 'SIMULASI',
+                  tone: ChipTone.demo,
+                  dense: true,
                 ),
             ],
           ),
 
-          const SizedBox(height: 12),
-
-          // --------------------------------------------------
-          // RECENT PUMP ACTIVITIES
-          // --------------------------------------------------
+          const SizedBox(height: 13),
 
           if (recentLogs.isEmpty)
             Text(
               'Belum ada catatan aktivitas pompa hari ini.',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(
+              style: AppType.inter(
+                11.5,
                 color: AppColors.mute,
+                height: 1.5,
               ),
             )
           else
             Column(
               children: [
-                for (var index = 0;
-                index < recentLogs.length;
-                index++) ...[
+                for (var index = 0; index < recentLogs.length; index++) ...[
                   _PumpLogItem(
                     log: recentLogs[index],
                   ),
-
                   if (index != recentLogs.length - 1)
                     Divider(
                       color: AppColors.line,
-                      height: 18,
+                      height: 20,
                     ),
                 ],
               ],
             ),
 
-          // --------------------------------------------------
-          // REMAINING ACTIVITIES
-          // --------------------------------------------------
-
           if (todayLogs.length > 3) ...[
             const SizedBox(height: 10),
-
             Text(
               '+${todayLogs.length - 3} aktivitas lainnya',
-              style: Theme.of(context)
-                  .textTheme
-                  .labelSmall
-                  ?.copyWith(
+              style: AppType.inter(
+                10.5,
                 color: AppColors.leafDark,
-                fontWeight: FontWeight.w600,
+                weight: 650,
               ),
             ),
           ],
@@ -1320,7 +1601,15 @@ class _PumpMetric extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.page,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(16),
+          topRight: Radius.circular(11),
+          bottomRight: Radius.circular(16),
+          bottomLeft: Radius.circular(11),
+        ),
+        border: Border.all(
+          color: AppColors.line.withValues(alpha: 0.55),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1330,29 +1619,24 @@ class _PumpMetric extends StatelessWidget {
             size: 18,
             color: AppColors.leafDark,
           ),
-
-          const SizedBox(height: 8),
-
+          const SizedBox(height: 9),
           Text(
             value,
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
-                ?.copyWith(
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppType.inter(
+              15,
               color: AppColors.ink,
-              fontWeight: FontWeight.w700,
+              weight: 700,
             ),
           ),
-
-          const SizedBox(height: 3),
-
+          const SizedBox(height: 4),
           Text(
             label,
-            style: Theme.of(context)
-                .textTheme
-                .labelSmall
-                ?.copyWith(
+            style: AppType.inter(
+              9.5,
               color: AppColors.mute,
+              height: 1.35,
             ),
           ),
         ],
@@ -1374,8 +1658,7 @@ class _PumpLogItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final modeColor =
-    log.mode == NutrientPumpMode.automatic
+    final modeColor = log.mode == NutrientPumpMode.automatic
         ? AppColors.leafDark
         : AppColors.mute;
 
@@ -1392,6 +1675,13 @@ class _PumpLogItem extends StatelessWidget {
           decoration: BoxDecoration(
             color: resultColor,
             shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: resultColor.withValues(alpha: 0.18),
+                blurRadius: 5,
+                spreadRadius: 1,
+              ),
+            ],
           ),
         ),
 
@@ -1403,23 +1693,17 @@ class _PumpLogItem extends StatelessWidget {
             children: [
               Text(
                 _formatClock(log.startedAt),
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.copyWith(
+                style: AppType.inter(
+                  11,
                   color: AppColors.ink,
-                  fontWeight: FontWeight.w700,
+                  weight: 700,
                 ),
               ),
-
               const SizedBox(height: 3),
-
               Text(
                 log.mode.label,
-                style: Theme.of(context)
-                    .textTheme
-                    .labelSmall
-                    ?.copyWith(
+                style: AppType.inter(
+                  9.5,
                   color: modeColor,
                 ),
               ),
@@ -1430,15 +1714,11 @@ class _PumpLogItem extends StatelessWidget {
         Text(
           log.calculatedDurationSeconds == null
               ? 'Durasi --'
-              : _formatDuration(
-            log.calculatedDurationSeconds!,
-          ),
-          style: Theme.of(context)
-              .textTheme
-              .labelMedium
-              ?.copyWith(
+              : _formatDuration(log.calculatedDurationSeconds!),
+          style: AppType.inter(
+            10,
             color: AppColors.ink,
-            fontWeight: FontWeight.w600,
+            weight: 650,
           ),
         ),
       ],
@@ -1491,12 +1771,25 @@ class AppSurfaceEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      width: double.infinity,
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(
-          color: AppColors.line.withValues(alpha: 0.72),
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(24),
+          topRight: Radius.circular(17),
+          bottomRight: Radius.circular(22),
+          bottomLeft: Radius.circular(16),
         ),
+        border: Border.all(
+          color: AppColors.line.withValues(alpha: 0.75),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.leafDark.withValues(alpha: 0.035),
+            blurRadius: 13,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: EmptyState(
         icon: hasError
@@ -1528,29 +1821,60 @@ class _DashboardSkeleton extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
       children: [
-        // ----------------------------------------------------
-        // PAGE HEADER
-        // ----------------------------------------------------
-
-        PageTitle(
-          eyebrow: 'Dashboard',
-          title: 'Ringkasan greenhouse',
-          subtitle: Fmt.longDate(DateTime.now()),
+        // Dashboard hero placeholder.
+        Container(
+          height: 145,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(27),
+              topRight: Radius.circular(19),
+              bottomRight: Radius.circular(25),
+              bottomLeft: Radius.circular(17),
+            ),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SkeletonBox(
+                width: 110,
+                height: 10,
+                radius: 5,
+              ),
+              Spacer(),
+              SkeletonBox(
+                width: 210,
+                height: 25,
+                radius: 8,
+              ),
+              SizedBox(height: 9),
+              SkeletonBox(
+                width: 135,
+                height: 11,
+                radius: 5,
+              ),
+              SizedBox(height: 12),
+              SkeletonBox(
+                width: 230,
+                height: 9,
+                radius: 5,
+              ),
+            ],
+          ),
         ),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
 
-        // ----------------------------------------------------
-        // KPI PLACEHOLDER
-        // ----------------------------------------------------
-
+        // KPI placeholder.
         const SkeletonBox(
           width: 90,
           height: 22,
           radius: 8,
         ),
 
-        const SizedBox(height: 22),
+        const SizedBox(height: 14),
 
         Row(
           children: const [
@@ -1590,25 +1914,19 @@ class _DashboardSkeleton extends StatelessWidget {
           ],
         ),
 
-        const SizedBox(height: 22),
+        const SizedBox(height: 24),
 
-        // ----------------------------------------------------
-        // WEATHER PLACEHOLDER
-        // ----------------------------------------------------
-
+        // Weather placeholder.
         const SkeletonBox(
           height: 152,
           radius: AppRadius.card,
         ),
 
-        const SizedBox(height: 22),
+        const SizedBox(height: 25),
 
-        // ----------------------------------------------------
-        // SENSOR PLACEHOLDERS
-        // ----------------------------------------------------
-
-        Row(
-          children: const [
+        // DHT sensor placeholder.
+        const Row(
+          children: [
             Expanded(child: SensorCardSkeleton()),
             SizedBox(width: 10),
             Expanded(child: SensorCardSkeleton()),
@@ -1617,20 +1935,17 @@ class _DashboardSkeleton extends StatelessWidget {
 
         const SizedBox(height: 10),
 
-        Row(
-          children: const [
+        const Row(
+          children: [
             Expanded(child: SensorCardSkeleton()),
             SizedBox(width: 10),
             Expanded(child: SensorCardSkeleton()),
           ],
         ),
 
-        const SizedBox(height: 22),
+        const SizedBox(height: 24),
 
-        // ----------------------------------------------------
-        // MONITORING PLACEHOLDER
-        // ----------------------------------------------------
-
+        // Monitoring placeholder.
         const SkeletonBox(
           height: 216,
           radius: AppRadius.card,

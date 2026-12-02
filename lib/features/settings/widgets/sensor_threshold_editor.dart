@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/sensors.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 
 // ============================================================
@@ -30,9 +29,30 @@ class SensorThresholdRange {
   factory SensorThresholdRange.fromJson(
       Map<String, dynamic> json,
       ) {
+    final minValue = json['min'];
+    final maxValue = json['max'];
+
+    if (minValue is! num ||
+        maxValue is! num ||
+        !minValue.isFinite ||
+        !maxValue.isFinite) {
+      throw const FormatException(
+        'Nilai minimum dan maksimum harus berupa angka valid.',
+      );
+    }
+
+    final min = minValue.toDouble();
+    final max = maxValue.toDouble();
+
+    if (min > max) {
+      throw const FormatException(
+        'Nilai minimum tidak boleh lebih besar dari maksimum.',
+      );
+    }
+
     return SensorThresholdRange(
-      min: (json['min'] as num).toDouble(),
-      max: (json['max'] as num).toDouble(),
+      min: min,
+      max: max,
     );
   }
 }
@@ -70,6 +90,10 @@ class SensorThresholdEditor extends StatefulWidget {
       _SensorThresholdEditorState();
 }
 
+// ============================================================
+// SENSOR THRESHOLD EDITOR STATE
+// ============================================================
+
 class _SensorThresholdEditorState
     extends State<SensorThresholdEditor> {
   late final Map<SensorKind, TextEditingController>
@@ -77,6 +101,10 @@ class _SensorThresholdEditorState
 
   late final Map<SensorKind, TextEditingController>
   _maxControllers;
+
+  // Snapshot of the last initial values received from parent.
+  // Used to avoid overwriting active edits on ordinary rebuilds.
+  late Map<SensorKind, SensorThresholdRange> _lastInitialValues;
 
   // ==========================================================
   // INITIALIZATION
@@ -89,22 +117,80 @@ class _SensorThresholdEditorState
     _minControllers = {};
     _maxControllers = {};
 
+    _lastInitialValues = Map.of(widget.initialValues);
+
     for (final spec in Sensors.all) {
       if (!spec.thresholdEnabled) continue;
 
       final initial = _initialRange(spec);
 
-      _minControllers[spec.kind] =
-          TextEditingController(
-            text: _formatValue(initial.min, spec.decimals),
-          );
+      _minControllers[spec.kind] = TextEditingController(
+        text: _formatValue(initial.min, spec.decimals),
+      );
 
-      _maxControllers[spec.kind] =
-          TextEditingController(
-            text: _formatValue(initial.max, spec.decimals),
-          );
+      _maxControllers[spec.kind] = TextEditingController(
+        text: _formatValue(initial.max, spec.decimals),
+      );
     }
   }
+
+  // ==========================================================
+  // UPDATE INITIAL VALUES
+  // ==========================================================
+
+  @override
+  void didUpdateWidget(SensorThresholdEditor oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (!_sameThresholdValues(
+      _lastInitialValues,
+      widget.initialValues,
+    )) {
+      _lastInitialValues = Map.of(widget.initialValues);
+
+      _syncInitialValues();
+    }
+  }
+
+  bool _sameThresholdValues(
+      SensorThresholdValues first,
+      SensorThresholdValues second,
+      ) {
+    if (first.length != second.length) {
+      return false;
+    }
+
+    for (final entry in first.entries) {
+      final other = second[entry.key];
+
+      if (other == null) return false;
+
+      if (entry.value.min != other.min ||
+          entry.value.max != other.max) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  void _syncInitialValues() {
+    for (final spec in Sensors.all) {
+      if (!spec.thresholdEnabled) continue;
+
+      final initial = _initialRange(spec);
+
+      _minControllers[spec.kind]?.text =
+          _formatValue(initial.min, spec.decimals);
+
+      _maxControllers[spec.kind]?.text =
+          _formatValue(initial.max, spec.decimals);
+    }
+  }
+
+  // ==========================================================
+  // DISPOSE
+  // ==========================================================
 
   @override
   void dispose() {
@@ -139,6 +225,8 @@ class _SensorThresholdEditorState
       double value,
       int decimals,
       ) {
+    if (!value.isFinite) return '';
+
     return value.toStringAsFixed(decimals);
   }
 
@@ -216,6 +304,17 @@ class _SensorThresholdEditorState
   }
 
   // ==========================================================
+  // VALIDATE ALL SENSORS
+  // ==========================================================
+
+  bool get _hasValidationError {
+    return Sensors.all.any((spec) {
+      return spec.thresholdEnabled &&
+          _validationMessage(spec) != null;
+    });
+  }
+
+  // ==========================================================
   // EMIT CHANGES
   // ==========================================================
 
@@ -243,7 +342,8 @@ class _SensorThresholdEditorState
   void _handleChanged(SensorSpec spec) {
     setState(() {});
 
-    if (_validationMessage(spec) == null) {
+    // Emit only when every editable sensor has a valid range.
+    if (!_hasValidationError) {
       _emitChanges();
     }
   }
@@ -253,6 +353,8 @@ class _SensorThresholdEditorState
   // ==========================================================
 
   void _restoreDefaults() {
+    if (!widget.enabled) return;
+
     for (final spec in Sensors.all) {
       if (!spec.thresholdEnabled) continue;
 
@@ -282,9 +384,7 @@ class _SensorThresholdEditorState
         .where((spec) => !spec.thresholdEnabled)
         .toList();
 
-    final hasError = editableSensors.any(
-          (spec) => _validationMessage(spec) != null,
-    );
+    final hasError = _hasValidationError;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -302,13 +402,15 @@ class _SensorThresholdEditorState
                 children: [
                   Text(
                     'Ambang batas sensor',
-                    style: AppType.inter(
-                      14,
-                      weight: 700,
+                    style: AppType.fraunces(
+                      19,
+                      weight: 600,
                       color: AppColors.ink,
                     ),
                   ),
+
                   const SizedBox(height: 4),
+
                   Text(
                     'Atur rentang nilai normal untuk '
                         'memantau kondisi greenhouse.',
@@ -322,8 +424,12 @@ class _SensorThresholdEditorState
               ),
             ),
 
+            const SizedBox(width: 8),
+
             TextButton.icon(
-              onPressed: widget.enabled && !hasError
+              // Reset remains available even when there
+              // are validation errors.
+              onPressed: widget.enabled
                   ? _restoreDefaults
                   : null,
               icon: const Icon(
@@ -374,7 +480,7 @@ class _SensorThresholdEditorState
         // ----------------------------------------------------
 
         if (unavailableSensors.isNotEmpty) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: 15),
 
           Text(
             'Sensor tanpa ambang batas',
@@ -397,57 +503,91 @@ class _SensorThresholdEditorState
         // VALIDATION INFORMATION
         // ----------------------------------------------------
 
-        const SizedBox(height: 13),
+        const SizedBox(height: 14),
 
-        Container(
-          padding: const EdgeInsets.all(11),
-          decoration: BoxDecoration(
-            color: hasError
-                ? AppColors.danger.withValues(alpha: 0.07)
-                : AppColors.leafLight,
-            borderRadius: BorderRadius.circular(9),
-            border: Border.all(
-              color: hasError
-                  ? AppColors.danger.withValues(alpha: 0.2)
-                  : AppColors.leaf.withValues(alpha: 0.2),
-            ),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                hasError
-                    ? Icons.error_outline_rounded
-                    : Icons.info_outline_rounded,
-                size: 16,
-                color: hasError
-                    ? AppColors.danger
-                    : AppColors.leafDark,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  hasError
-                      ? 'Periksa kembali nilai batas minimum '
-                      'dan maksimum. Perubahan yang belum valid '
-                      'belum dikirim.'
-                      : 'Sensor akan ditandai waspada apabila '
-                      'nilai pengukuran berada di luar '
-                      'rentang normal yang ditentukan.',
-                  style: AppType.inter(
-                    10,
-                    weight: 500,
-                    color: hasError
-                        ? AppColors.danger
-                        : AppColors.leafDark,
-                    height: 1.4,
-                  ),
-                ),
-              ),
-            ],
-          ),
+        _ThresholdInformation(
+          hasError: hasError,
+          enabled: widget.enabled,
         ),
       ],
+    );
+  }
+}
+
+// ============================================================
+// THRESHOLD INFORMATION
+// ============================================================
+
+class _ThresholdInformation extends StatelessWidget {
+  const _ThresholdInformation({
+    required this.hasError,
+    required this.enabled,
+  });
+
+  final bool hasError;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final isError = hasError;
+
+    final background = isError
+        ? AppColors.danger.withValues(alpha: 0.07)
+        : AppColors.leafLight;
+
+    final foreground = isError
+        ? AppColors.danger
+        : AppColors.leafDark;
+
+    final message = isError
+        ? 'Periksa kembali nilai batas minimum dan maksimum. '
+        'Perubahan yang belum valid belum dikirim.'
+        : !enabled
+        ? 'Pengaturan ambang sensor sedang dinonaktifkan.'
+        : 'Sensor akan ditandai waspada apabila nilai '
+        'pengukuran berada di luar rentang normal '
+        'yang ditentukan.';
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(12),
+          topRight: Radius.circular(8),
+          bottomLeft: Radius.circular(8),
+          bottomRight: Radius.circular(12),
+        ),
+        border: Border.all(
+          color: foreground.withValues(alpha: 0.18),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            isError
+                ? Icons.error_outline_rounded
+                : Icons.info_outline_rounded,
+            size: 17,
+            color: foreground,
+          ),
+
+          const SizedBox(width: 9),
+
+          Expanded(
+            child: Text(
+              message,
+              style: AppType.inter(
+                10,
+                weight: 500,
+                color: foreground,
+                height: 1.45,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -494,33 +634,37 @@ class _SensorThresholdCard extends StatelessWidget {
         10,
         color: AppColors.mute,
       ),
+      filled: true,
+      fillColor: enabled
+          ? AppColors.page
+          : AppColors.skeleton.withValues(alpha: 0.35),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(
           color: AppColors.line,
         ),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(
           color: AppColors.line,
         ),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(
           color: AppColors.leaf,
           width: 1.4,
         ),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(
           color: AppColors.danger,
         ),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(
           color: AppColors.danger,
           width: 1.4,
@@ -535,17 +679,31 @@ class _SensorThresholdCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasError = validationMessage != null;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(
-          AppRadius.card,
+        borderRadius: BorderRadius.only(
+          topLeft: const Radius.circular(17),
+          topRight: Radius.circular(hasError ? 9 : 13),
+          bottomLeft: Radius.circular(hasError ? 9 : 13),
+          bottomRight: const Radius.circular(17),
         ),
         border: Border.all(
-          color: AppColors.line.withValues(alpha: 0.75),
+          color: hasError
+              ? AppColors.danger.withValues(alpha: 0.35)
+              : AppColors.line.withValues(alpha: 0.8),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.ink.withValues(alpha: 0.025),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -557,11 +715,18 @@ class _SensorThresholdCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 35,
-                height: 35,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
-                  color: AppColors.leafLight,
-                  borderRadius: BorderRadius.circular(9),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      AppColors.leafLight,
+                      AppColors.sageLight,
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
                   spec.icon,
@@ -579,27 +744,38 @@ class _SensorThresholdCard extends StatelessWidget {
                     Text(
                       spec.label,
                       style: AppType.inter(
-                        12,
-                        weight: 650,
+                        11.5,
+                        weight: 700,
                         color: AppColors.ink,
                       ),
                     ),
-                    const SizedBox(height: 2),
+
+                    const SizedBox(height: 3),
+
                     Text(
                       spec.description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: AppType.inter(
                         9.5,
                         color: AppColors.mute,
-                        height: 1.3,
+                        height: 1.35,
                       ),
                     ),
                   ],
                 ),
               ),
+
+              if (!enabled)
+                const Icon(
+                  Icons.lock_outline_rounded,
+                  size: 15,
+                  color: AppColors.mute,
+                ),
             ],
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 15),
 
           // --------------------------------------------------
           // MINIMUM AND MAXIMUM INPUT
@@ -616,6 +792,7 @@ class _SensorThresholdCard extends StatelessWidget {
                     decimal: true,
                     signed: true,
                   ),
+                  textInputAction: TextInputAction.next,
                   onChanged: (_) => onChanged(),
                   style: AppType.numeric(
                     13,
@@ -639,6 +816,7 @@ class _SensorThresholdCard extends StatelessWidget {
                     decimal: true,
                     signed: true,
                   ),
+                  textInputAction: TextInputAction.next,
                   onChanged: (_) => onChanged(),
                   style: AppType.numeric(
                     13,
@@ -658,7 +836,8 @@ class _SensorThresholdCard extends StatelessWidget {
           // --------------------------------------------------
 
           if (validationMessage != null) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 9),
+
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -667,27 +846,44 @@ class _SensorThresholdCard extends StatelessWidget {
                   size: 14,
                   color: AppColors.danger,
                 ),
-                const SizedBox(width: 5),
+
+                const SizedBox(width: 6),
+
                 Expanded(
                   child: Text(
                     validationMessage!,
                     style: AppType.inter(
                       9.5,
                       color: AppColors.danger,
-                      height: 1.35,
+                      height: 1.4,
                     ),
                   ),
                 ),
               ],
             ),
           ] else ...[
-            const SizedBox(height: 8),
-            Text(
-              'Rentang default: ${spec.rangeLabel()}',
-              style: AppType.inter(
-                9.5,
-                color: AppColors.mute,
-              ),
+            const SizedBox(height: 9),
+
+            Row(
+              children: [
+                const Icon(
+                  Icons.check_circle_outline_rounded,
+                  size: 13,
+                  color: AppColors.leafDark,
+                ),
+
+                const SizedBox(width: 5),
+
+                Expanded(
+                  child: Text(
+                    'Rentang default: ${spec.rangeLabel()}',
+                    style: AppType.inter(
+                      9,
+                      color: AppColors.mute,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ],
@@ -711,10 +907,11 @@ class _UnavailableThresholdCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(13),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.page,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: AppColors.line.withValues(alpha: 0.75),
         ),
@@ -730,7 +927,7 @@ class _UnavailableThresholdCard extends StatelessWidget {
             ),
             child: Icon(
               spec.icon,
-              size: 19,
+              size: 18,
               color: AppColors.mute,
             ),
           ),
@@ -744,20 +941,22 @@ class _UnavailableThresholdCard extends StatelessWidget {
                 Text(
                   spec.label,
                   style: AppType.inter(
-                    11.5,
+                    10.5,
                     weight: 650,
                     color: AppColors.ink,
                   ),
                 ),
+
                 const SizedBox(height: 3),
+
                 Text(
                   'Ambang batas belum ditentukan. '
                       'Pengukuran tetap dapat ditampilkan '
                       'tanpa status normal atau waspada.',
                   style: AppType.inter(
-                    9.5,
+                    9,
                     color: AppColors.mute,
-                    height: 1.35,
+                    height: 1.4,
                   ),
                 ),
               ],
@@ -766,9 +965,9 @@ class _UnavailableThresholdCard extends StatelessWidget {
 
           const SizedBox(width: 8),
 
-          Icon(
+          const Icon(
             Icons.lock_outline_rounded,
-            size: 16,
+            size: 15,
             color: AppColors.mute,
           ),
         ],

@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../data/models.dart';
 import '../../../state/greenhouse_state.dart';
@@ -32,7 +31,6 @@ class KpiStrip extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // CONNECTION
             Expanded(
               child: _KpiCard(
                 label: 'Koneksi',
@@ -46,13 +44,11 @@ class KpiStrip extends StatelessWidget {
 
             const SizedBox(width: 10),
 
-            // ACTIVE SENSOR COUNT
             Expanded(
               child: _KpiCard(
                 label: 'Sensor aktif',
-                value:
-                '${sensorCounts.active}/${sensorCounts.total}',
-                caption: 'Sensor terhubung',
+                value: '${sensorCounts.active}/${sensorCounts.total}',
+                caption: 'DHT22, BH1750 dan node utama',
                 icon: Icons.sensors_rounded,
                 accent: sensorCounts.active == 0
                     ? AppColors.mute
@@ -73,7 +69,6 @@ class KpiStrip extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // READING INTERVAL
             Expanded(
               child: _KpiCard(
                 label: 'Interval',
@@ -86,7 +81,6 @@ class KpiStrip extends StatelessWidget {
 
             const SizedBox(width: 10),
 
-            // TOTAL READINGS
             Expanded(
               child: _KpiCard(
                 label: 'Total pembacaan',
@@ -155,14 +149,8 @@ class KpiStrip extends StatelessWidget {
   _SensorCountSummary get _sensorCounts {
     final latest = state.latest;
 
-    // --------------------------------------------------------
-    // FOUR CONFIGURED DHT22 SENSORS
-    // --------------------------------------------------------
-
-    // Only DHT_01, DHT_02, DHT_03, and DHT_04
-    // are included in the sensor count.
-    //
-    // Additional IDs returned by the API are ignored.
+    // Only the four configured DHT22 sensors are included.
+    // Additional API IDs are ignored.
 
     final configuredDhtIds = DhtSensorIds.all
         .map((id) => id.trim().toUpperCase())
@@ -170,31 +158,22 @@ class KpiStrip extends StatelessWidget {
 
     final totalDhtCount = configuredDhtIds.length;
 
-    // --------------------------------------------------------
-    // MAIN SENSOR COUNT
-    // --------------------------------------------------------
-
-    // Four main sensors:
+    // Main sensor parameters:
     // pH, TDS, turbidity, and water level.
 
     const mainSensorCount = 4;
 
-    // --------------------------------------------------------
-    // BH1750 LUX METER
-    // --------------------------------------------------------
+    // BH1750 Lux Meter.
 
     const luxSensorCount = 1;
 
-    // Total configured sensors:
-    // 4 DHT22 + 1 BH1750 + 4 main sensors = 9.
+    // Total:
+    // 4 DHT22 + 1 BH1750 + 4 main parameters = 9.
 
-    final totalSensors = totalDhtCount +
-        luxSensorCount +
-        mainSensorCount;
+    final totalSensors =
+        totalDhtCount + luxSensorCount + mainSensorCount;
 
-    // --------------------------------------------------------
-    // NO LATEST READING OR NODE OFFLINE
-    // --------------------------------------------------------
+    // No latest reading or selected node offline.
 
     if (latest == null || !state.nodeOnline) {
       return _SensorCountSummary(
@@ -203,53 +182,33 @@ class KpiStrip extends StatelessWidget {
       );
     }
 
-    // --------------------------------------------------------
-    // COUNT ONLINE DHT22 SENSORS
-    // --------------------------------------------------------
+    // Count unique online DHT22 IDs.
 
     final activeDhtIds = latest.dhtSensors
         .where((sensor) {
-      final normalizedId =
-      sensor.sensorId.trim().toUpperCase();
+      final normalizedId = sensor.sensorId.trim().toUpperCase();
 
       return configuredDhtIds.contains(normalizedId) &&
           sensor.online;
     })
-        .map(
-          (sensor) => sensor.sensorId.trim().toUpperCase(),
-    )
+        .map((sensor) => sensor.sensorId.trim().toUpperCase())
         .toSet();
 
-    // A duplicated sensor ID is counted only once.
     final activeDhtCount = activeDhtIds.length;
 
-    // --------------------------------------------------------
-    // COUNT BH1750
-    // --------------------------------------------------------
+    // Count BH1750 only when online.
 
-    final activeLuxCount =
-    latest.luxMeter?.online == true ? 1 : 0;
+    final activeLuxCount = latest.luxMeter?.online == true ? 1 : 0;
 
-    // --------------------------------------------------------
-    // COUNT MAIN SENSORS
-    // --------------------------------------------------------
-
-    // Main sensor values belong to the selected ESP node.
-    // They are counted when the node is online and
-    // a latest reading is available.
-    //
-    // Individual main-sensor heartbeat is not available
-    // in the current SensorReading model.
+    // Main sensor readings belong to the selected node.
+    // The current model does not expose individual sensor heartbeat.
+    // They are counted when the node is online and a latest
+    // reading is available.
 
     const activeMainSensorCount = mainSensorCount;
 
-    // --------------------------------------------------------
-    // FINAL SENSOR COUNT
-    // --------------------------------------------------------
-
-    final activeSensors = activeDhtCount +
-        activeLuxCount +
-        activeMainSensorCount;
+    final activeSensors =
+        activeDhtCount + activeLuxCount + activeMainSensorCount;
 
     return _SensorCountSummary(
       active: activeSensors,
@@ -311,99 +270,171 @@ class _KpiCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final background = tinted
         ? Color.alphaBlend(
-      accent.withValues(alpha: 0.09),
+      accent.withValues(alpha: 0.085),
       AppColors.card,
     )
         : AppColors.card;
 
+    const cardRadius = BorderRadius.only(
+      topLeft: Radius.circular(22),
+      topRight: Radius.circular(15),
+      bottomRight: Radius.circular(21),
+      bottomLeft: Radius.circular(15),
+    );
+
     return Container(
-      height: 92,
-      padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+      height: 103,
+      padding: const EdgeInsets.fromLTRB(12, 11, 11, 11),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(AppRadius.card),
+        borderRadius: cardRadius,
         border: Border.all(
           color: tinted
-              ? accent.withValues(alpha: 0.18)
-              : AppColors.line.withValues(alpha: 0.72),
+              ? accent.withValues(alpha: 0.19)
+              : AppColors.line.withValues(alpha: 0.78),
+          width: 1,
         ),
-        boxShadow: const [
-          AppColors.cardShadow,
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: 0.055),
+            blurRadius: 13,
+            offset: const Offset(0, 5),
+          ),
+          BoxShadow(
+            color: Colors.white.withValues(alpha: 0.65),
+            blurRadius: 3,
+            offset: const Offset(-1, -1),
+          ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // --------------------------------------------------
-          // LABEL AND ICON
-          // --------------------------------------------------
-
-          Row(
-            children: [
-              Icon(
-                icon,
-                size: 15,
-                color: accent.withValues(alpha: 0.9),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(21),
+          topRight: Radius.circular(14),
+          bottomRight: Radius.circular(20),
+          bottomLeft: Radius.circular(14),
+        ),
+        child: Stack(
+          children: [
+            // Organic background detail.
+            Positioned(
+              right: -21,
+              bottom: -34,
+              child: Transform.rotate(
+                angle: -0.35,
+                child: Container(
+                  width: 83,
+                  height: 69,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.055),
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(42),
+                      topRight: Radius.circular(23),
+                      bottomRight: Radius.circular(45),
+                      bottomLeft: Radius.circular(24),
+                    ),
+                  ),
+                ),
               ),
+            ),
 
-              const SizedBox(width: 5),
+            // Small ambient highlight.
+            Positioned(
+              right: 12,
+              top: -18,
+              child: Container(
+                width: 44,
+                height: 35,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.30),
+                  borderRadius: BorderRadius.circular(30),
+                ),
+              ),
+            ),
 
-              Expanded(
-                child: Text(
-                  label,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Label and icon.
+                Row(
+                  children: [
+                    Container(
+                      width: 27,
+                      height: 27,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.11),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(10),
+                          topRight: Radius.circular(7),
+                          bottomRight: Radius.circular(11),
+                          bottomLeft: Radius.circular(7),
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        icon,
+                        size: 15,
+                        color: accent,
+                      ),
+                    ),
+
+                    const SizedBox(width: 7),
+
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.inter(
+                          10.5,
+                          weight: 650,
+                          color: AppColors.mute,
+                          height: 1.2,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const Spacer(),
+
+                // Main KPI value.
+                Text(
+                  value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.inter(
-                    10.5,
-                    weight: 600,
+                    18,
+                    weight: 700,
+                    color: tinted ? accent : AppColors.ink,
+                    height: 1.1,
+                  ).copyWith(
+                    fontFeatures: const [
+                      FontFeature.tabularFigures(),
+                    ],
+                    letterSpacing: -0.35,
+                  ),
+                ),
+
+                const SizedBox(height: 3),
+
+                // Supporting information.
+                Text(
+                  caption,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.inter(
+                    9.5,
                     color: AppColors.mute,
                     height: 1.2,
                   ),
                 ),
-              ),
-            ],
-          ),
-
-          const Spacer(),
-
-          // --------------------------------------------------
-          // KPI VALUE
-          // --------------------------------------------------
-
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppType.inter(
-              18,
-              weight: 650,
-              color: tinted ? accent : AppColors.ink,
-              height: 1.1,
-            ).copyWith(
-              fontFeatures: const [
-                FontFeature.tabularFigures(),
               ],
             ),
-          ),
-
-          const SizedBox(height: 2),
-
-          // --------------------------------------------------
-          // KPI CAPTION
-          // --------------------------------------------------
-
-          Text(
-            caption,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppType.inter(
-              10,
-              color: AppColors.mute,
-              height: 1.2,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
+

@@ -69,6 +69,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     }
   }
 
+  // ==========================================================
+  // LOAD STATISTICS
+  // ==========================================================
+
   void _load() {
     if (!mounted || !widget.active) return;
 
@@ -82,9 +86,12 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   Future<void> _export(BuildContext buttonContext) async {
     if (_exporting) return;
 
-    setState(() => _exporting = true);
+    setState(() {
+      _exporting = true;
+    });
 
-    final box = buttonContext.findRenderObject() as RenderBox?;
+    final renderObject = buttonContext.findRenderObject();
+    final box = renderObject is RenderBox ? renderObject : null;
 
     final origin = box == null
         ? null
@@ -108,6 +115,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           content: Text(
             'Berkas Excel dibuat: ${result.fileName}',
           ),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.forestDeep,
         ),
       );
     } on ExportException catch (error) {
@@ -116,11 +125,15 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(error.message),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.danger,
         ),
       );
     } finally {
       if (mounted) {
-        setState(() => _exporting = false);
+        setState(() {
+          _exporting = false;
+        });
       }
     }
   }
@@ -143,105 +156,166 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         return Column(
           children: [
             // ------------------------------------------------
-            // HEADER
+            // PAGE HEADER
             // ------------------------------------------------
 
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
               child: PageTitle(
-                eyebrow: 'Statistik',
+                eyebrow: 'GREENHOUSE ANALYTICS',
                 title: 'Tren & analisis',
                 subtitle: 'Riwayat pembacaan sensor greenhouse',
-                trailing: demo
-                    ? const StatusChip(
-                  label: 'Data demo',
-                  tone: ChipTone.demo,
-                  icon: Icons.science_outlined,
-                )
-                    : const StatusChip(
-                  label: 'REST API',
-                  tone: ChipTone.info,
-                  icon: Icons.cloud_outlined,
+                trailing: StatusChip(
+                  label: demo ? 'Data demo' : 'REST API',
+                  tone: demo ? ChipTone.demo : ChipTone.info,
+                  icon: demo
+                      ? Icons.science_outlined
+                      : Icons.cloud_outlined,
                 ),
               ),
             ),
 
-            const SizedBox(height: 13),
+            const SizedBox(height: 15),
 
             // ------------------------------------------------
-            // RANGE SELECTOR AND EXPORT
+            // RANGE AND EXPORT CONTROLS
             // ------------------------------------------------
 
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: AppSegmented<StatsRange>(
-                      compact: true,
-                      options: const [
-                        SegmentOption(
-                          StatsRange.today,
-                          'Hari ini',
-                        ),
-                        SegmentOption(
-                          StatsRange.week,
-                          'Minggu ini',
-                        ),
-                        SegmentOption(
-                          StatsRange.month,
-                          'Bulan ini',
-                        ),
-                      ],
-                      selected: state.statsRange,
-                      onChanged: state.selectStatsRange,
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.card,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(20),
+                    topRight: Radius.circular(14),
+                    bottomRight: Radius.circular(19),
+                    bottomLeft: Radius.circular(14),
+                  ),
+                  border: Border.all(
+                    color: AppColors.line.withValues(alpha: 0.78),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.leafDark.withValues(alpha: 0.035),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
                     ),
-                  ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: AppSegmented<StatsRange>(
+                        compact: true,
+                        options: const [
+                          SegmentOption(
+                            StatsRange.today,
+                            'Hari ini',
+                          ),
+                          SegmentOption(
+                            StatsRange.week,
+                            'Minggu ini',
+                          ),
+                          SegmentOption(
+                            StatsRange.month,
+                            'Bulan ini',
+                          ),
+                        ],
+                        selected: state.statsRange,
+                        onChanged: state.selectStatsRange,
+                      ),
+                    ),
 
-                  const SizedBox(width: 8),
+                    const SizedBox(width: 8),
 
-                  Builder(
-                    builder: (buttonContext) {
-                      return Tooltip(
-                        message: 'Unduh Excel (.xlsx)',
-                        child: OutlinedButton.icon(
-                          onPressed: _exporting ||
-                              !state.statsHasData ||
-                              state.statsLoading
-                              ? null
-                              : () {
-                            tapHaptic();
-                            _export(buttonContext);
-                          },
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(84, 44),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
+                    Builder(
+                      builder: (buttonContext) {
+                        final exportDisabled = _exporting ||
+                            !state.statsHasData ||
+                            state.statsLoading;
+
+                        return Tooltip(
+                          message: 'Unduh Excel (.xlsx)',
+                          child: PressScale(
+                            onTap: exportDisabled
+                                ? null
+                                : () {
+                              tapHaptic();
+                              _export(buttonContext);
+                            },
+                            haptic: false,
+                            child: AnimatedContainer(
+                              duration: const Duration(
+                                milliseconds: 160,
+                              ),
+                              height: 43,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                              ),
+                              decoration: BoxDecoration(
+                                color: exportDisabled
+                                    ? AppColors.skeleton
+                                    : AppColors.leafLight,
+                                borderRadius: const BorderRadius.only(
+                                  topLeft: Radius.circular(14),
+                                  topRight: Radius.circular(10),
+                                  bottomRight: Radius.circular(14),
+                                  bottomLeft: Radius.circular(10),
+                                ),
+                                border: Border.all(
+                                  color: exportDisabled
+                                      ? AppColors.line
+                                      : AppColors.leaf.withValues(
+                                    alpha: 0.16,
+                                  ),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (_exporting)
+                                    const SizedBox(
+                                      width: 15,
+                                      height: 15,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: AppColors.leafDark,
+                                      ),
+                                    )
+                                  else
+                                    const Icon(
+                                      Icons.file_download_outlined,
+                                      size: 17,
+                                      color: AppColors.leafDark,
+                                    ),
+
+                                  const SizedBox(width: 5),
+
+                                  Text(
+                                    _exporting ? 'Proses' : 'Excel',
+                                    style: AppType.inter(
+                                      10.5,
+                                      weight: 700,
+                                      color: exportDisabled
+                                          ? AppColors.mute
+                                          : AppColors.leafDark,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                          icon: _exporting
-                              ? const SizedBox.square(
-                            dimension: 14,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                            ),
-                          )
-                              : const Icon(
-                            Icons.download_rounded,
-                            size: 16,
-                          ),
-                          label: Text(
-                            _exporting ? 'Proses' : 'Excel',
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ],
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
 
-            const SizedBox(height: 4),
+            const SizedBox(height: 5),
 
             // ------------------------------------------------
             // STATISTICS CONTENT
@@ -258,40 +332,31 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(
                     16,
-                    12,
+                    13,
                     16,
-                    24,
+                    28,
                   ),
                   children: [
-                    // Demo information.
+                    // ----------------------------------------
+                    // DATA SOURCE INFORMATION
+                    // ----------------------------------------
+
                     if (demo) ...[
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.science_outlined,
-                            size: 14,
-                            color: AppColors.clay,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              'Data demo — tren sensor dan '
-                                  'pemakaian aktuator disimulasikan '
-                                  'di perangkat.',
-                              style: AppType.inter(
-                                10.5,
-                                weight: 550,
-                                color: AppColors.clay,
-                                height: 1.35,
-                              ),
-                            ),
-                          ),
-                        ],
+                      NoticeBanner(
+                        title: 'Mode demo statistik',
+                        message:
+                        'Tren sensor dan pemakaian aktuator '
+                            'berasal dari data simulasi, bukan '
+                            'riwayat perangkat sebenarnya.',
+                        tone: NoticeTone.demo,
                       ),
                       const SizedBox(height: 12),
                     ],
 
-                    // Error information.
+                    // ----------------------------------------
+                    // ERROR INFORMATION
+                    // ----------------------------------------
+
                     if (state.statsError != null) ...[
                       NoticeBanner(
                         title: 'Gagal memuat statistik',
@@ -305,7 +370,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       const SizedBox(height: 12),
                     ],
 
-                    // Loading, empty, or loaded state.
+                    // ----------------------------------------
+                    // LOADING, EMPTY, OR LOADED
+                    // ----------------------------------------
+
                     if (state.statsLoading && !state.statsHasData)
                       const _StatsSkeleton()
                     else if (!state.statsHasData)
@@ -381,18 +449,14 @@ class _StatsContent extends StatelessWidget {
     // ONLY FOUR CONFIGURED DHT22 IDENTIFIERS
     // --------------------------------------------------------
 
-    // The available chart selector is controlled exclusively
-    // by DhtSensorIds.all from models.dart.
-    //
-    // DHT_05 and any unknown IDs from the API are not added.
+    // The selector uses only IDs from DhtSensorIds.all.
+    // DHT_05 and unknown API identifiers are never added.
 
     final availableDhtIds = DhtSensorIds.all
         .map((id) => id.trim().toUpperCase())
         .toList(growable: false);
 
-    // Protect the chart from an invalid selection.
-    // This also handles a previously selected ID after
-    // the configured sensor list has changed.
+    // Validate current selection.
     final normalizedSelectedDhtId =
     selectedDhtId.trim().toUpperCase();
 
@@ -405,11 +469,8 @@ class _StatsContent extends StatelessWidget {
     // BUILD CHART READINGS
     // --------------------------------------------------------
 
-    // A temperature/humidity chart must use the selected
-    // DHT22 value, not the main ESP node reading.
-    //
-    // Readings without the selected DHT sensor are omitted.
-    // Unknown DHT IDs are never used as chart sources.
+    // Temperature and humidity use the selected DHT22.
+    // They do not use the main ESP node temperature/humidity.
 
     final List<SensorReading> readings;
 
@@ -429,6 +490,7 @@ class _StatsContent extends StatelessWidget {
           }
         }
 
+        // Missing selected sensor readings are omitted.
         if (selectedDht == null) continue;
 
         readings.add(
@@ -447,7 +509,7 @@ class _StatsContent extends StatelessWidget {
         );
       }
     } else if (metric == SensorKind.lux) {
-      // Missing BH1750 data must not be interpreted as 0 lux.
+      // Missing BH1750 readings are not converted to zero lux.
       readings = sourceReadings
           .where((reading) => reading.luxMeter != null)
           .toList();
@@ -473,27 +535,29 @@ class _StatsContent extends StatelessWidget {
     final latestValue = latest?.valueOf(spec.kind);
     final latestStatus = spec.statusFor(latestValue);
 
-    // Lux Meter has no predefined normal threshold.
-    // Its status represents data availability instead.
-    final statusLabel = metric == SensorKind.lux
-        ? latest == null
-        ? 'Tanpa data'
-        : 'Terukur'
-        : switch (latestStatus) {
-      SensorStatus.normal => 'Normal',
-      SensorStatus.warning => 'Waspada',
-      SensorStatus.unknown => 'Tanpa data',
-    };
+    // Lux has no predefined normal threshold.
+    // Its status indicates data availability.
 
-    final statusTone = metric == SensorKind.lux
-        ? latest == null
-        ? ChipTone.neutral
-        : ChipTone.info
-        : switch (latestStatus) {
-      SensorStatus.normal => ChipTone.success,
-      SensorStatus.warning => ChipTone.warning,
-      SensorStatus.unknown => ChipTone.neutral,
-    };
+    final String statusLabel;
+    final ChipTone statusTone;
+
+    if (metric == SensorKind.lux) {
+      statusLabel = latest == null ? 'Tanpa data' : 'Terukur';
+      statusTone =
+      latest == null ? ChipTone.neutral : ChipTone.info;
+    } else {
+      switch (latestStatus) {
+        case SensorStatus.normal:
+          statusLabel = 'Normal';
+          statusTone = ChipTone.success;
+        case SensorStatus.warning:
+          statusLabel = 'Waspada';
+          statusTone = ChipTone.warning;
+        case SensorStatus.unknown:
+          statusLabel = 'Tanpa data';
+          statusTone = ChipTone.neutral;
+      }
+    }
 
     final accent = switch (metric) {
       SensorKind.ph ||
@@ -534,8 +598,9 @@ class _StatsContent extends StatelessWidget {
       Sensors.turbidity,
     ];
 
-    final isDhtMetric = metric == SensorKind.temperature ||
-        metric == SensorKind.humidity;
+    final isDhtMetric =
+        metric == SensorKind.temperature ||
+            metric == SensorKind.humidity;
 
     final isLuxMetric = metric == SensorKind.lux;
 
@@ -555,23 +620,54 @@ class _StatsContent extends StatelessWidget {
     }
 
     // --------------------------------------------------------
-    // CONTENT LAYOUT
+    // CONTENT
     // --------------------------------------------------------
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // ----------------------------------------------------
+        // INTRODUCTION
+        // ----------------------------------------------------
+
+        const _StatisticsSectionLabel(
+          label: 'DATA EXPLORATION',
+        ),
+
+        const SizedBox(height: 7),
+
+        Text(
+          'Analisis parameter sensor',
+          style: AppType.fraunces(
+            21,
+            color: AppColors.ink,
+          ).copyWith(
+            fontWeight: FontWeight.w600,
+            height: 1.2,
+          ),
+        ),
+
+        const SizedBox(height: 5),
+
+        Text(
+          'Pilih parameter dan sumber sensor untuk '
+              'melihat perubahan pembacaan dalam rentang waktu.',
+          style: AppType.inter(
+            11,
+            color: AppColors.mute,
+            height: 1.5,
+          ),
+        ),
+
+        const SizedBox(height: 17),
+
+        // ----------------------------------------------------
         // METRIC SELECTOR
         // ----------------------------------------------------
 
-        Text(
-          'Pilih parameter sensor',
-          style: AppType.inter(
-            11,
-            weight: 600,
-            color: AppColors.mute,
-          ),
+        _SelectorHeading(
+          title: 'Parameter sensor',
+          trailing: '${metrics.length} parameter',
         ),
 
         const SizedBox(height: 9),
@@ -580,38 +676,31 @@ class _StatsContent extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              for (var index = 0;
-              index < metrics.length;
-              index++) ...[
+              for (var index = 0; index < metrics.length; index++) ...[
                 _MetricPill(
                   label: metrics[index].label,
                   selected: metrics[index].kind == metric,
-                  onTap: () => onMetricChanged(
-                    metrics[index].kind,
-                  ),
+                  onTap: () {
+                    onMetricChanged(metrics[index].kind);
+                  },
                 ),
-
                 if (index != metrics.length - 1)
-                  const SizedBox(width: 7),
+                  const SizedBox(width: 8),
               ],
             ],
           ),
         ),
 
         // ----------------------------------------------------
-        // FOUR DHT22 SENSOR SELECTOR
+        // FOUR DHT22 SELECTOR
         // ----------------------------------------------------
 
         if (isDhtMetric) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: 17),
 
-          Text(
-            'Pilih sensor DHT22',
-            style: AppType.inter(
-              11,
-              weight: 600,
-              color: AppColors.mute,
-            ),
+          _SelectorHeading(
+            title: 'Sumber sensor DHT22',
+            trailing: '4 sensor',
           ),
 
           const SizedBox(height: 9),
@@ -625,15 +714,15 @@ class _StatsContent extends StatelessWidget {
                 index++) ...[
                   _MetricPill(
                     label: availableDhtIds[index],
-                    selected: availableDhtIds[index] ==
-                        effectiveDhtId,
-                    onTap: () => onDhtChanged(
-                      availableDhtIds[index],
-                    ),
+                    selected:
+                    availableDhtIds[index] == effectiveDhtId,
+                    onTap: () {
+                      onDhtChanged(availableDhtIds[index]);
+                    },
+                    compact: true,
                   ),
-
                   if (index != availableDhtIds.length - 1)
-                    const SizedBox(width: 7),
+                    const SizedBox(width: 8),
                 ],
               ],
             ),
@@ -641,19 +730,15 @@ class _StatsContent extends StatelessWidget {
         ],
 
         // ----------------------------------------------------
-        // LUX METER SOURCE
+        // BH1750 SOURCE
         // ----------------------------------------------------
 
         if (isLuxMetric) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: 17),
 
-          Text(
-            'Sumber data cahaya',
-            style: AppType.inter(
-              11,
-              weight: 600,
-              color: AppColors.mute,
-            ),
+          _SelectorHeading(
+            title: 'Sumber data cahaya',
+            trailing: 'BH1750',
           ),
 
           const SizedBox(height: 9),
@@ -669,39 +754,277 @@ class _StatsContent extends StatelessWidget {
           ),
         ],
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
 
         // ----------------------------------------------------
-        // SENSOR CHART
+        // CHART CARD
         // ----------------------------------------------------
 
-        AppSurface(
-          padding: const EdgeInsets.fromLTRB(
-            14,
-            13,
-            14,
-            8,
+        _StatisticsChartCard(
+          readings: readings,
+          samples: samples,
+          spec: spec,
+          metric: metric,
+          range: range,
+          effectiveDhtId: effectiveDhtId,
+          luxSensorId: luxSensorId,
+          isDhtMetric: isDhtMetric,
+          isLuxMetric: isLuxMetric,
+          accent: accent,
+          statusLabel: statusLabel,
+          statusTone: statusTone,
+          axisLabel: axisLabel,
+          tooltipLabel: tooltipLabel,
+        ),
+
+        // ----------------------------------------------------
+        // SUMMARY STATISTICS
+        // ----------------------------------------------------
+
+        if (summary != null) ...[
+          const SizedBox(height: 15),
+
+          _SummaryCard(
+            spec: spec,
+            summary: summary,
+            range: range,
+            count: readings.length,
           ),
-          child: Column(
+        ],
+
+        // ----------------------------------------------------
+        // ACTUATOR USAGE
+        // ----------------------------------------------------
+
+        const SizedBox(height: 15),
+
+        _UsageCard(
+          state: state,
+          demo: demo,
+        ),
+      ],
+    );
+  }
+}
+
+// ============================================================
+// STATISTICS SECTION LABEL
+// ============================================================
+
+class _StatisticsSectionLabel extends StatelessWidget {
+  const _StatisticsSectionLabel({
+    required this.label,
+  });
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(
+            color: AppColors.leaf,
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(7),
+              topRight: Radius.circular(2),
+              bottomRight: Radius.circular(7),
+              bottomLeft: Radius.circular(2),
+            ),
+          ),
+        ),
+        const SizedBox(width: 7),
+        Text(
+          label,
+          style: AppType.inter(
+            9,
+            weight: 700,
+            color: AppColors.leaf,
+            letterSpacing: 1.3,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ============================================================
+// SELECTOR HEADING
+// ============================================================
+
+class _SelectorHeading extends StatelessWidget {
+  const _SelectorHeading({
+    required this.title,
+    required this.trailing,
+  });
+
+  final String title;
+  final String trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: AppType.inter(
+              11,
+              weight: 700,
+              color: AppColors.ink,
+            ),
+          ),
+        ),
+        Text(
+          trailing,
+          style: AppType.inter(
+            9.5,
+            color: AppColors.mute,
+            weight: 550,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ============================================================
+// STATISTICS CHART CARD
+// ============================================================
+
+class _StatisticsChartCard extends StatelessWidget {
+  const _StatisticsChartCard({
+    required this.readings,
+    required this.samples,
+    required this.spec,
+    required this.metric,
+    required this.range,
+    required this.effectiveDhtId,
+    required this.luxSensorId,
+    required this.isDhtMetric,
+    required this.isLuxMetric,
+    required this.accent,
+    required this.statusLabel,
+    required this.statusTone,
+    required this.axisLabel,
+    required this.tooltipLabel,
+  });
+
+  final List<SensorReading> readings;
+  final List<ChartSample> samples;
+  final SensorSpec spec;
+  final SensorKind metric;
+  final StatsRange range;
+  final String effectiveDhtId;
+  final String luxSensorId;
+  final bool isDhtMetric;
+  final bool isLuxMetric;
+  final Color accent;
+  final String statusLabel;
+  final ChipTone statusTone;
+  final String Function(DateTime) axisLabel;
+  final String Function(DateTime) tooltipLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final chartTitle = isDhtMetric
+        ? 'Grafik ${spec.label.toLowerCase()}'
+        : isLuxMetric
+        ? 'Grafik intensitas cahaya'
+        : 'Grafik ${spec.label.toLowerCase()}';
+
+    final chartSource = isDhtMetric
+        ? effectiveDhtId
+        : isLuxMetric
+        ? luxSensorId
+        : range.caption;
+
+    return AppSurface(
+      padding: const EdgeInsets.fromLTRB(14, 15, 14, 10),
+      clip: true,
+      child: Stack(
+        children: [
+          // Abstract chart background.
+          Positioned(
+            right: -40,
+            top: -48,
+            child: IgnorePointer(
+              child: Container(
+                width: 135,
+                height: 110,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.045),
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(70),
+                    topRight: Radius.circular(30),
+                    bottomRight: Radius.circular(75),
+                    bottomLeft: Radius.circular(35),
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Chart heading.
               Row(
                 children: [
-                  Expanded(
-                    child: Text(
-                      isDhtMetric
-                          ? 'Grafik ${spec.label.toLowerCase()} · '
-                          '$effectiveDhtId'
-                          : isLuxMetric
-                          ? 'Grafik intensitas cahaya'
-                          : 'Grafik ${spec.label.toLowerCase()}',
-                      style: AppType.inter(
-                        14,
-                        weight: 650,
-                        color: AppColors.ink,
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.10),
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(13),
+                        topRight: Radius.circular(9),
+                        bottomRight: Radius.circular(14),
+                        bottomLeft: Radius.circular(9),
                       ),
                     ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Icons.show_chart_rounded,
+                      size: 19,
+                      color: accent,
+                    ),
                   ),
+
+                  const SizedBox(width: 9),
+
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          chartTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppType.inter(
+                            12.5,
+                            weight: 700,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '$chartSource · ${range.caption}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppType.inter(
+                            9.5,
+                            color: AppColors.mute,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(width: 7),
 
                   StatusChip(
                     label: statusLabel,
@@ -711,29 +1034,13 @@ class _StatsContent extends StatelessWidget {
                 ],
               ),
 
-              const SizedBox(height: 3),
+              const SizedBox(height: 13),
 
-              Text(
-                isDhtMetric
-                    ? '$effectiveDhtId · ${range.caption} · ${spec.unit}'
-                    : isLuxMetric
-                    ? 'BH1750 · ${range.caption} · ${spec.unit}'
-                    : '${range.caption} · ${spec.unit}',
-                style: AppType.inter(
-                  10.5,
-                  color: AppColors.mute,
-                  height: 1.3,
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
+              // Chart data.
               if (readings.isEmpty)
                 _MetricEmpty(
                   metric: metric,
-                  sensorId: isDhtMetric
-                      ? effectiveDhtId
-                      : null,
+                  sensorId: isDhtMetric ? effectiveDhtId : null,
                 )
               else
                 SensorChart(
@@ -748,29 +1055,43 @@ class _StatsContent extends StatelessWidget {
                   tooltipLabel: tooltipLabel,
                 ),
 
+              // Chart legend and explanation.
               if (readings.isNotEmpty) ...[
-                Padding(
+                const SizedBox(height: 5),
+
+                Container(
                   padding: const EdgeInsets.fromLTRB(
-                    36,
-                    2,
-                    4,
-                    4,
+                    10,
+                    9,
+                    10,
+                    9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.page.withValues(alpha: 0.70),
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(13),
+                      topRight: Radius.circular(9),
+                      bottomRight: Radius.circular(13),
+                      bottomLeft: Radius.circular(9),
+                    ),
                   ),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
                         width: 8,
                         height: 8,
+                        margin: const EdgeInsets.only(top: 3),
                         decoration: BoxDecoration(
-                          color: accent.withValues(alpha: 0.16),
+                          color: accent.withValues(alpha: 0.18),
                           border: Border.all(
-                            color: accent.withValues(alpha: 0.4),
+                            color: accent.withValues(alpha: 0.45),
                           ),
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
 
-                      const SizedBox(width: 5),
+                      const SizedBox(width: 8),
 
                       Expanded(
                         child: Text(
@@ -784,9 +1105,9 @@ class _StatsContent extends StatelessWidget {
                               : 'Area hijau menunjukkan ambang normal '
                               'bila tersedia.',
                           style: AppType.inter(
-                            9,
+                            9.5,
                             color: AppColors.mute,
-                            height: 1.3,
+                            height: 1.45,
                           ),
                         ),
                       ),
@@ -796,34 +1117,8 @@ class _StatsContent extends StatelessWidget {
               ],
             ],
           ),
-        ),
-
-        // ----------------------------------------------------
-        // SUMMARY STATISTICS
-        // ----------------------------------------------------
-
-        if (summary != null) ...[
-          const SizedBox(height: 12),
-
-          _SummaryCard(
-            spec: spec,
-            summary: summary,
-            range: range,
-            count: readings.length,
-          ),
         ],
-
-        // ----------------------------------------------------
-        // ACTUATOR USAGE
-        // ----------------------------------------------------
-
-        const SizedBox(height: 12),
-
-        _UsageCard(
-          state: state,
-          demo: demo,
-        ),
-      ],
+      ),
     );
   }
 }
@@ -856,38 +1151,55 @@ class _MetricEmpty extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(
-        vertical: 42,
+        vertical: 40,
         horizontal: 12,
       ),
       child: Center(
         child: Column(
           children: [
-            Icon(
-              Icons.show_chart_rounded,
-              size: 32,
-              color: AppColors.mute,
+            Container(
+              width: 53,
+              height: 53,
+              decoration: BoxDecoration(
+                color: AppColors.leafLight.withValues(alpha: 0.7),
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(20),
+                  topRight: Radius.circular(13),
+                  bottomRight: Radius.circular(21),
+                  bottomLeft: Radius.circular(13),
+                ),
+              ),
+              alignment: Alignment.center,
+              child: const Icon(
+                Icons.show_chart_rounded,
+                size: 26,
+                color: AppColors.leafDark,
+              ),
             ),
 
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
 
             Text(
               'Belum ada data grafik',
               style: AppType.inter(
                 12,
-                weight: 600,
+                weight: 700,
                 color: AppColors.ink,
               ),
             ),
 
-            const SizedBox(height: 5),
+            const SizedBox(height: 6),
 
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: AppType.inter(
-                10.5,
-                color: AppColors.mute,
-                height: 1.4,
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 260),
+              child: Text(
+                message,
+                textAlign: TextAlign.center,
+                style: AppType.inter(
+                  10.5,
+                  color: AppColors.mute,
+                  height: 1.5,
+                ),
               ),
             ),
           ],
@@ -906,48 +1218,89 @@ class _MetricPill extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.compact = false,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? const Duration(milliseconds: 1)
+        : const Duration(milliseconds: 180);
+
     return Semantics(
       selected: selected,
       button: true,
       child: PressScale(
         onTap: onTap,
         haptic: false,
+        scale: 0.97,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          curve: Curves.easeOut,
-          height: 44,
-          padding: const EdgeInsets.symmetric(
-            horizontal: 14,
+          duration: duration,
+          curve: Curves.easeOutCubic,
+          height: compact ? 37 : 40,
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 12 : 14,
           ),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected
-                ? AppColors.leaf
-                : AppColors.card,
-            borderRadius: BorderRadius.circular(9),
+            gradient: selected
+                ? LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                AppColors.leaf,
+                AppColors.leafDark,
+              ],
+            )
+                : null,
+            color: selected ? null : AppColors.card,
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(14),
+              topRight: Radius.circular(10),
+              bottomRight: Radius.circular(14),
+              bottomLeft: Radius.circular(10),
+            ),
             border: Border.all(
               color: selected
-                  ? AppColors.leaf
+                  ? AppColors.leafDark.withValues(alpha: 0.15)
                   : AppColors.line.withValues(alpha: 0.85),
             ),
+            boxShadow: selected
+                ? [
+              BoxShadow(
+                color: AppColors.leafDark.withValues(alpha: 0.13),
+                blurRadius: 9,
+                offset: const Offset(0, 3),
+              ),
+            ]
+                : null,
           ),
-          child: Text(
-            label,
-            style: AppType.inter(
-              12,
-              weight: 600,
-              color: selected
-                  ? Colors.white
-                  : AppColors.ink,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (selected) ...[
+                Icon(
+                  Icons.check_rounded,
+                  size: compact ? 13 : 14,
+                  color: Colors.white,
+                ),
+                const SizedBox(width: 5),
+              ],
+
+              Text(
+                label,
+                style: AppType.inter(
+                  compact ? 10 : 10.5,
+                  weight: selected ? 700 : 600,
+                  color: selected ? Colors.white : AppColors.ink,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -975,121 +1328,197 @@ class _SummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppSurface(
-      padding: const EdgeInsets.fromLTRB(
-        14,
-        13,
-        14,
-        13,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      clip: true,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Text(
-                'Ringkasan statistik',
-                style: AppType.inter(
-                  14,
-                  weight: 650,
-                  color: AppColors.ink,
+          Positioned(
+            right: -33,
+            top: -48,
+            child: Container(
+              width: 115,
+              height: 90,
+              decoration: BoxDecoration(
+                color: AppColors.leafLight.withValues(alpha: 0.18),
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(58),
+                  topRight: Radius.circular(28),
+                  bottomRight: Radius.circular(62),
+                  bottomLeft: Radius.circular(30),
                 ),
               ),
-
-              const Spacer(),
-
-              Text(
-                '$count pembacaan',
-                style: AppType.inter(
-                  10.5,
-                  color: AppColors.mute,
-                ),
-              ),
-            ],
+            ),
           ),
 
-          const SizedBox(height: 12),
-
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: _SummaryValue(
-                  label: 'Minimum',
-                  value: Fmt.number(
-                    summary.min,
-                    spec.decimals,
-                  ),
-                  unit: spec.unit,
-                ),
-              ),
-
-              const _VerticalRule(),
-
-              Expanded(
-                child: _SummaryValue(
-                  label: 'Rata-rata',
-                  value: Fmt.number(
-                    summary.average,
-                    spec.decimals,
-                  ),
-                  unit: spec.unit,
-                  emphasized: true,
-                ),
-              ),
-
-              const _VerticalRule(),
-
-              Expanded(
-                child: _SummaryValue(
-                  label: 'Maksimum',
-                  value: Fmt.number(
-                    summary.max,
-                    spec.decimals,
-                  ),
-                  unit: spec.unit,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 11),
-
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 9,
-              vertical: 7,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.leafLight,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.eco_outlined,
-                  size: 13,
-                  color: AppColors.leafDark,
-                ),
-
-                const SizedBox(width: 6),
-
-                Expanded(
-                  child: Text(
-                    spec.thresholdEnabled
-                        ? 'Ambang normal ${spec.rangeLabel()} · '
-                        '${range.caption}'
-                        : 'Data pengukuran '
-                        '${spec.label.toLowerCase()} '
-                        '· ${range.caption}',
-                    style: AppType.inter(
-                      10.5,
-                      weight: 550,
+              // Header.
+              Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: AppColors.leafLight,
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(12),
+                        topRight: Radius.circular(8),
+                        bottomRight: Radius.circular(13),
+                        bottomLeft: Radius.circular(8),
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.functions_rounded,
+                      size: 17,
                       color: AppColors.leafDark,
-                      height: 1.3,
                     ),
                   ),
+
+                  const SizedBox(width: 9),
+
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Ringkasan statistik',
+                          style: AppType.inter(
+                            12.5,
+                            weight: 700,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          range.caption,
+                          style: AppType.inter(
+                            9.5,
+                            color: AppColors.mute,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.leafLight.withValues(alpha: 0.75),
+                      borderRadius: BorderRadius.circular(AppRadius.chip),
+                    ),
+                    child: Text(
+                      '$count data',
+                      style: AppType.inter(
+                        9.5,
+                        weight: 700,
+                        color: AppColors.leafDark,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 17),
+
+              // Statistical values.
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _SummaryValue(
+                      label: 'Minimum',
+                      value: Fmt.number(
+                        summary.min,
+                        spec.decimals,
+                      ),
+                      unit: spec.unit,
+                    ),
+                  ),
+
+                  const _VerticalRule(),
+
+                  Expanded(
+                    child: _SummaryValue(
+                      label: 'Rata-rata',
+                      value: Fmt.number(
+                        summary.average,
+                        spec.decimals,
+                      ),
+                      unit: spec.unit,
+                      emphasized: true,
+                    ),
+                  ),
+
+                  const _VerticalRule(),
+
+                  Expanded(
+                    child: _SummaryValue(
+                      label: 'Maksimum',
+                      value: Fmt.number(
+                        summary.max,
+                        spec.decimals,
+                      ),
+                      unit: spec.unit,
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 15),
+
+              // Threshold information.
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 9,
                 ),
-              ],
-            ),
+                decoration: BoxDecoration(
+                  color: AppColors.leafLight.withValues(alpha: 0.65),
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(13),
+                    topRight: Radius.circular(9),
+                    bottomRight: Radius.circular(13),
+                    bottomLeft: Radius.circular(9),
+                  ),
+                  border: Border.all(
+                    color: AppColors.leaf.withValues(alpha: 0.08),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.eco_outlined,
+                      size: 14,
+                      color: AppColors.leafDark,
+                    ),
+
+                    const SizedBox(width: 7),
+
+                    Expanded(
+                      child: Text(
+                        spec.thresholdEnabled
+                            ? 'Ambang normal ${spec.rangeLabel()}'
+                            ' · ${range.caption}'
+                            : 'Data pengukuran '
+                            '${spec.label.toLowerCase()}'
+                            ' · ${range.caption}',
+                        style: AppType.inter(
+                          10,
+                          weight: 600,
+                          color: AppColors.leafDark,
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -1122,42 +1551,39 @@ class _SummaryValue extends StatelessWidget {
         Text(
           label,
           style: AppType.inter(
-            10.5,
+            9.5,
             color: AppColors.mute,
             height: 1.2,
+            weight: 550,
+          ),
+        ),
+
+        const SizedBox(height: 6),
+
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppType.numeric(
+            emphasized ? 19 : 17,
+            weight: emphasized ? 700 : 600,
+            color: emphasized
+                ? AppColors.leafDark
+                : AppColors.ink,
+            height: 1.1,
           ),
         ),
 
         const SizedBox(height: 3),
 
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Flexible(
-              child: Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppType.numeric(
-                  19,
-                  weight: emphasized ? 650 : 550,
-                  color: AppColors.ink,
-                  height: 1.1,
-                ),
-              ),
-            ),
-
-            const SizedBox(width: 2),
-
-            Text(
-              unit,
-              style: AppType.inter(
-                9.5,
-                color: AppColors.mute,
-              ),
-            ),
-          ],
+        Text(
+          unit,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppType.inter(
+            9,
+            color: AppColors.mute,
+          ),
         ),
       ],
     );
@@ -1175,10 +1601,8 @@ class _VerticalRule extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: 1,
-      height: 34,
-      margin: const EdgeInsets.symmetric(
-        horizontal: 9,
-      ),
+      height: 43,
+      margin: const EdgeInsets.symmetric(horizontal: 8),
       color: AppColors.line,
     );
   }
@@ -1207,87 +1631,185 @@ class _UsageCard extends StatelessWidget {
         ? 0
         : entries
         .map((entry) => entry.value)
-        .reduce(
-          (a, b) => a > b ? a : b,
-    );
+        .reduce((a, b) => a > b ? a : b);
 
     return AppSurface(
-      padding: const EdgeInsets.fromLTRB(
-        14,
-        13,
-        14,
-        14,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      clip: true,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Text(
-                'Pemakaian aktuator',
-                style: AppType.inter(
-                  14,
-                  weight: 650,
-                  color: AppColors.ink,
+          Positioned(
+            top: -48,
+            right: -35,
+            child: Container(
+              width: 120,
+              height: 95,
+              decoration: BoxDecoration(
+                color: AppColors.info.withValues(alpha: 0.045),
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(60),
+                  topRight: Radius.circular(30),
+                  bottomRight: Radius.circular(65),
+                  bottomLeft: Radius.circular(35),
                 ),
-              ),
-
-              const Spacer(),
-
-              Text(
-                state.statsRange.caption,
-                style: AppType.inter(
-                  10.5,
-                  color: AppColors.mute,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-
-          if (usage == null || usage.isEmpty)
-            Text(
-              'Server tidak menyertakan data durasi aktif '
-                  'aktuator untuk rentang ini.',
-              style: AppType.inter(
-                11.5,
-                color: AppColors.mute,
-                height: 1.45,
-              ),
-            )
-          else
-            for (final entry in ActuatorId.values)
-              Padding(
-                padding: EdgeInsets.only(
-                  bottom: entry == ActuatorId.values.last
-                      ? 0
-                      : 12,
-                ),
-                child: _UsageRow(
-                  id: entry,
-                  minutes: usage[entry] ?? 0,
-                  fraction: maxMinutes == 0
-                      ? 0
-                      : (usage[entry] ?? 0) / maxMinutes,
-                ),
-              ),
-
-          if (usage != null && usage.isNotEmpty) ...[
-            const SizedBox(height: 11),
-
-            Text(
-              demo
-                  ? 'Durasi demo, bukan log perangkat sebenarnya.'
-                  : 'Durasi aktif yang dilaporkan server '
-                  'untuk rentang ini.',
-              style: AppType.inter(
-                9.5,
-                color: AppColors.mute,
-                height: 1.35,
               ),
             ),
-          ],
+          ),
+
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header.
+              Row(
+                children: [
+                  Container(
+                    width: 33,
+                    height: 33,
+                    decoration: BoxDecoration(
+                      color: AppColors.infoSoft.withValues(alpha: 0.85),
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(12),
+                        topRight: Radius.circular(8),
+                        bottomRight: Radius.circular(13),
+                        bottomLeft: Radius.circular(8),
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.settings_input_component_rounded,
+                      size: 17,
+                      color: AppColors.info,
+                    ),
+                  ),
+
+                  const SizedBox(width: 9),
+
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Pemakaian aktuator',
+                          style: AppType.inter(
+                            12.5,
+                            weight: 700,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Durasi aktif perangkat',
+                          style: AppType.inter(
+                            9.5,
+                            color: AppColors.mute,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  StatusChip(
+                    label: state.statsRange.caption,
+                    tone: ChipTone.info,
+                    dense: true,
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 17),
+
+              if (usage == null || usage.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 17,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.page,
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(14),
+                      topRight: Radius.circular(10),
+                      bottomRight: Radius.circular(14),
+                      bottomLeft: Radius.circular(10),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.info_outline_rounded,
+                        size: 17,
+                        color: AppColors.mute,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Server tidak menyertakan data durasi '
+                              'aktif aktuator untuk rentang ini.',
+                          style: AppType.inter(
+                            10.5,
+                            color: AppColors.mute,
+                            height: 1.45,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else ...[
+                // Four actuator entries.
+                for (final entry in ActuatorId.values)
+                  Padding(
+                    padding: EdgeInsets.only(
+                      bottom: entry == ActuatorId.values.last ? 0 : 15,
+                    ),
+                    child: _UsageRow(
+                      id: entry,
+                      minutes: usage[entry] ?? 0,
+                      fraction: maxMinutes <= 0
+                          ? 0
+                          : (usage[entry] ?? 0) / maxMinutes,
+                    ),
+                  ),
+
+                const SizedBox(height: 14),
+
+                Container(
+                  height: 1,
+                  color: AppColors.line.withValues(alpha: 0.8),
+                ),
+
+                const SizedBox(height: 10),
+
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      demo
+                          ? Icons.science_outlined
+                          : Icons.cloud_done_outlined,
+                      size: 13,
+                      color: AppColors.mute,
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        demo
+                            ? 'Durasi demo, bukan log perangkat sebenarnya.'
+                            : 'Durasi aktif yang dilaporkan server '
+                            'untuk rentang ini.',
+                        style: AppType.inter(
+                          9.5,
+                          color: AppColors.mute,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
         ],
       ),
     );
@@ -1330,6 +1852,10 @@ class _UsageRow extends StatelessWidget {
       ),
     };
 
+    final safeFraction = fraction.isFinite
+        ? fraction.clamp(0.0, 1.0).toDouble()
+        : 0.0;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1337,20 +1863,20 @@ class _UsageRow extends StatelessWidget {
           children: [
             AppIconTile(
               icon: icon,
-              size: 22,
-              radius: 7,
+              size: 27,
+              radius: 9,
               color: color,
-              background: color.withValues(alpha: 0.1),
+              background: color.withValues(alpha: 0.11),
             ),
 
-            const SizedBox(width: 7),
+            const SizedBox(width: 9),
 
             Expanded(
               child: Text(
                 id.label,
                 style: AppType.inter(
-                  11.5,
-                  weight: 550,
+                  11,
+                  weight: 650,
                   color: AppColors.ink,
                 ),
               ),
@@ -1360,20 +1886,19 @@ class _UsageRow extends StatelessWidget {
               Fmt.durationMinutes(minutes),
               style: AppType.numeric(
                 11.5,
-                weight: 600,
-                color: AppColors.mute,
-                height: 1.2,
+                weight: 650,
+                color: AppColors.ink,
               ),
             ),
           ],
         ),
 
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
 
         ClipRRect(
-          borderRadius: BorderRadius.circular(3),
+          borderRadius: BorderRadius.circular(10),
           child: SizedBox(
-            height: 6,
+            height: 7,
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -1382,19 +1907,27 @@ class _UsageRow extends StatelessWidget {
                 ),
 
                 TweenAnimationBuilder<double>(
-                  tween: Tween(
-                    end: fraction.clamp(0.0, 1.0),
+                  tween: Tween<double>(
+                    begin: 0,
+                    end: safeFraction,
                   ),
                   duration: MediaQuery.disableAnimationsOf(context)
                       ? const Duration(milliseconds: 1)
-                      : const Duration(milliseconds: 260),
+                      : const Duration(milliseconds: 320),
                   curve: Curves.easeOutCubic,
                   builder: (context, value, _) {
                     return FractionallySizedBox(
                       alignment: Alignment.centerLeft,
                       widthFactor: value,
-                      child: ColoredBox(
-                        color: color,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              color.withValues(alpha: 0.72),
+                              color,
+                            ],
+                          ),
+                        ),
                       ),
                     );
                   },
@@ -1426,10 +1959,22 @@ class _StatsEmpty extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(
-          color: AppColors.line.withValues(alpha: 0.72),
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(25),
+          topRight: Radius.circular(17),
+          bottomRight: Radius.circular(23),
+          bottomLeft: Radius.circular(16),
         ),
+        border: Border.all(
+          color: AppColors.line.withValues(alpha: 0.75),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.leafDark.withValues(alpha: 0.035),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: EmptyState(
         icon: Icons.insights_rounded,
@@ -1459,9 +2004,9 @@ class _StatsSkeleton extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SkeletonBox(
-          width: 260,
-          height: 34,
-          radius: 9,
+          width: 210,
+          height: 22,
+          radius: 8,
         ),
 
         const SizedBox(height: 12),
@@ -1470,35 +2015,93 @@ class _StatsSkeleton extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: AppColors.card,
-            borderRadius: BorderRadius.circular(AppRadius.card),
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(23),
+              topRight: Radius.circular(16),
+              bottomRight: Radius.circular(22),
+              bottomLeft: Radius.circular(15),
+            ),
             border: Border.all(
-              color: AppColors.line.withValues(alpha: 0.72),
+              color: AppColors.line.withValues(alpha: 0.75),
             ),
           ),
           child: const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SkeletonLine(widthFactor: 0.4),
+              Row(
+                children: [
+                  SkeletonBox(
+                    width: 32,
+                    height: 32,
+                    radius: 10,
+                  ),
+                  SizedBox(width: 9),
+                  Expanded(
+                    child: SkeletonLine(
+                      widthFactor: 0.6,
+                      height: 11,
+                    ),
+                  ),
+                  SkeletonBox(
+                    width: 65,
+                    height: 20,
+                    radius: 8,
+                  ),
+                ],
+              ),
+
+              SizedBox(height: 17),
+
+              SkeletonLine(
+                widthFactor: 0.35,
+                height: 11,
+              ),
+
               SizedBox(height: 10),
-              SkeletonBox(
-                height: 200,
-                radius: 10,
+
+              Row(
+                children: [
+                  SkeletonBox(
+                    width: 91,
+                    height: 35,
+                    radius: 10,
+                  ),
+                  SizedBox(width: 8),
+                  SkeletonBox(
+                    width: 91,
+                    height: 35,
+                    radius: 10,
+                  ),
+                  SizedBox(width: 8),
+                  SkeletonBox(
+                    width: 91,
+                    height: 35,
+                    radius: 10,
+                  ),
+                ],
               ),
             ],
           ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 13),
 
         const SkeletonBox(
-          height: 118,
+          height: 285,
           radius: AppRadius.card,
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 13),
 
         const SkeletonBox(
-          height: 196,
+          height: 125,
+          radius: AppRadius.card,
+        ),
+
+        const SizedBox(height: 13),
+
+        const SkeletonBox(
+          height: 210,
           radius: AppRadius.card,
         ),
       ],
