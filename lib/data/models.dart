@@ -1,4 +1,3 @@
-
 import '../core/sensors.dart';
 
 // ============================================================
@@ -52,11 +51,7 @@ class DhtSensorIds {
   static const String dht03 = 'DHT_03';
   static const String dht04 = 'DHT_04';
 
-  // Dipertahankan untuk kompatibilitas kode lama.
-  // DHT_05 bukan bagian dari konfigurasi sensor aktif.
-  static const String dht05 = 'DHT_05';
-
-  // Empat sensor DHT22 yang benar-benar dikonfigurasi.
+  // Empat sensor DHT22 yang digunakan oleh GREENTEA.
   static const List<String> all = [
     dht01,
     dht02,

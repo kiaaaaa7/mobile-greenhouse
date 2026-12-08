@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -90,26 +89,10 @@ const List<_ThresholdDefinition> _thresholdDefinitions = [
     label: 'Intensitas cahaya BH1750',
     unit: 'lux',
   ),
-  _ThresholdDefinition(
-    key: 'ph',
-    label: 'pH air',
-    unit: 'pH',
-  ),
-  _ThresholdDefinition(
-    key: 'tds',
-    label: 'Nutrisi air (TDS)',
-    unit: 'ppm',
-  ),
-  _ThresholdDefinition(
-    key: 'turbidity',
-    label: 'Kekeruhan air',
-    unit: 'NTU',
-  ),
-  _ThresholdDefinition(
-    key: 'water_level',
-    label: 'Level tangki',
-    unit: '%',
-  ),
+  _ThresholdDefinition(key: 'ph', label: 'pH air', unit: 'pH'),
+  _ThresholdDefinition(key: 'tds', label: 'Nutrisi air (TDS)', unit: 'ppm'),
+  _ThresholdDefinition(key: 'turbidity', label: 'Kekeruhan air', unit: 'NTU'),
+  _ThresholdDefinition(key: 'water_level', label: 'Level tangki', unit: '%'),
 ];
 
 // ============================================================
@@ -130,11 +113,9 @@ const Map<String, String> _notificationTitles = {
 
 const Map<String, String> _notificationDescriptions = {
   'sensor_threshold':
-  'Peringatan ketika nilai sensor melewati batas minimum atau maksimum.',
-  'sensor_offline':
-  'Peringatan ketika node atau sensor tidak terhubung.',
-  'daily_report':
-  'Ringkasan kondisi greenhouse setiap pukul 08.00.',
+      'Peringatan ketika nilai sensor melewati batas minimum atau maksimum.',
+  'sensor_offline': 'Peringatan ketika node atau sensor tidak terhubung.',
+  'daily_report': 'Ringkasan kondisi greenhouse setiap pukul 08.00.',
 };
 
 // ============================================================
@@ -142,14 +123,12 @@ const Map<String, String> _notificationDescriptions = {
 // ============================================================
 
 Future<bool?> showSettingsSheet(
-    BuildContext context,
-    SettingsController controller,
-    ) {
+  BuildContext context,
+  SettingsController controller,
+) {
   return showAppSheet<bool>(
     context,
-    builder: (_) => SettingsSheet(
-      controller: controller,
-    ),
+    builder: (_) => SettingsSheet(controller: controller),
   );
 }
 
@@ -158,10 +137,7 @@ Future<bool?> showSettingsSheet(
 // ============================================================
 
 class SettingsSheet extends StatefulWidget {
-  const SettingsSheet({
-    super.key,
-    required this.controller,
-  });
+  const SettingsSheet({super.key, required this.controller});
 
   final SettingsController controller;
 
@@ -192,7 +168,6 @@ class _SettingsSheetState extends State<SettingsSheet> {
   late final TextEditingController _greenhouseName;
   late final TextEditingController _greenhouseLocation;
 
-  late final TextEditingController _baseUrl;
   late final TextEditingController _streamUrl;
   late final TextEditingController _socketUrl;
   late final TextEditingController _bmkgKey;
@@ -209,15 +184,12 @@ class _SettingsSheetState extends State<SettingsSheet> {
   // NOTIFICATION PREFERENCES
   // ----------------------------------------------------------
 
-  final Map<String, bool> _notifications = {
-    ..._defaultNotifications,
-  };
+  final Map<String, bool> _notifications = {..._defaultNotifications};
 
   // ----------------------------------------------------------
   // VALIDATION
   // ----------------------------------------------------------
 
-  String? _baseError;
   String? _streamError;
   String? _socketError;
   String? _profileError;
@@ -247,37 +219,21 @@ class _SettingsSheetState extends State<SettingsSheet> {
 
     _intervalMinutes = settings.sensorReadingIntervalMinutes;
 
-    _baseUrl = TextEditingController(
-      text: settings.apiBaseUrl,
-    );
+    _streamUrl = TextEditingController(text: settings.visionStreamUrl);
 
-    _streamUrl = TextEditingController(
-      text: settings.visionStreamUrl,
-    );
+    _socketUrl = TextEditingController(text: settings.visionSocketUrl);
 
-    _socketUrl = TextEditingController(
-      text: settings.visionSocketUrl,
-    );
+    _bmkgKey = TextEditingController(text: settings.bmkgApiKey);
 
-    _bmkgKey = TextEditingController(
-      text: settings.bmkgApiKey,
-    );
+    _greenhouseName = TextEditingController(text: 'Greenhouse Utama');
 
-    _greenhouseName = TextEditingController(
-      text: 'Greenhouse Utama',
-    );
-
-    _greenhouseLocation = TextEditingController(
-      text: 'Kebun Hidroponik A',
-    );
+    _greenhouseLocation = TextEditingController(text: 'Kebun Hidroponik A');
 
     // Prepare threshold input fields.
     for (final definition in _thresholdDefinitions) {
-      _minimumControllers[definition.key] =
-          TextEditingController();
+      _minimumControllers[definition.key] = TextEditingController();
 
-      _maximumControllers[definition.key] =
-          TextEditingController();
+      _maximumControllers[definition.key] = TextEditingController();
     }
 
     _loadLocalPreferences();
@@ -291,25 +247,19 @@ class _SettingsSheetState extends State<SettingsSheet> {
     try {
       final preferences = await SharedPreferences.getInstance();
 
-      final savedName = preferences.getString(
-        _SettingsKeys.greenhouseName,
-      );
+      final savedName = preferences.getString(_SettingsKeys.greenhouseName);
 
       final savedLocation = preferences.getString(
         _SettingsKeys.greenhouseLocation,
       );
 
-      final savedTimezone = preferences.getString(
-        _SettingsKeys.timezone,
-      );
+      final savedTimezone = preferences.getString(_SettingsKeys.timezone);
 
       final savedNotifications = preferences.getString(
         _SettingsKeys.notifications,
       );
 
-      final savedThresholds = preferences.getString(
-        _SettingsKeys.thresholds,
-      );
+      final savedThresholds = preferences.getString(_SettingsKeys.thresholds);
 
       // ------------------------------------------------------
       // LOAD GREENHOUSE PROFILE
@@ -362,11 +312,9 @@ class _SettingsSheetState extends State<SettingsSheet> {
             final min = value['min'];
             final max = value['max'];
 
-            _minimumControllers[definition.key]!.text =
-                min?.toString() ?? '';
+            _minimumControllers[definition.key]!.text = min?.toString() ?? '';
 
-            _maximumControllers[definition.key]!.text =
-                max?.toString() ?? '';
+            _maximumControllers[definition.key]!.text = max?.toString() ?? '';
           }
         }
       }
@@ -391,7 +339,6 @@ class _SettingsSheetState extends State<SettingsSheet> {
     _greenhouseName.dispose();
     _greenhouseLocation.dispose();
 
-    _baseUrl.dispose();
     _streamUrl.dispose();
     _socketUrl.dispose();
     _bmkgKey.dispose();
@@ -429,11 +376,9 @@ class _SettingsSheetState extends State<SettingsSheet> {
 
   String? _validateThresholds() {
     for (final definition in _thresholdDefinitions) {
-      final minimum =
-      _minimumControllers[definition.key]!.text.trim();
+      final minimum = _minimumControllers[definition.key]!.text.trim();
 
-      final maximum =
-      _maximumControllers[definition.key]!.text.trim();
+      final maximum = _maximumControllers[definition.key]!.text.trim();
 
       // Both values can remain empty when a threshold
       // has not been configured yet.
@@ -492,10 +437,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
       _greenhouseLocation.text.trim(),
     );
 
-    await preferences.setString(
-      _SettingsKeys.timezone,
-      _timezone,
-    );
+    await preferences.setString(_SettingsKeys.timezone, _timezone);
 
     await preferences.setString(
       _SettingsKeys.notifications,
@@ -524,27 +466,15 @@ class _SettingsSheetState extends State<SettingsSheet> {
     final profileError = _validateProfile();
 
     // --------------------------------------------------------
-    // VALIDATE REST API
-    // --------------------------------------------------------
-
-    final baseError = _mode == DataSourceMode.api
-        ? UrlRules.validateBase(_baseUrl.text)
-        : null;
-
-    // --------------------------------------------------------
     // VALIDATE CAMERA CONFIGURATION
     // --------------------------------------------------------
 
     final stream = _streamUrl.text.trim();
     final socket = _socketUrl.text.trim();
 
-    final streamError = stream.isEmpty
-        ? null
-        : UrlRules.validateStream(stream);
+    final streamError = stream.isEmpty ? null : UrlRules.validateStream(stream);
 
-    final socketError = socket.isEmpty
-        ? null
-        : UrlRules.validateSocket(socket);
+    final socketError = socket.isEmpty ? null : UrlRules.validateSocket(socket);
 
     // --------------------------------------------------------
     // VALIDATE SENSOR THRESHOLDS
@@ -553,7 +483,6 @@ class _SettingsSheetState extends State<SettingsSheet> {
     final thresholdError = _validateThresholds();
 
     setState(() {
-      _baseError = baseError;
       _streamError = streamError;
       _socketError = socketError;
       _profileError = profileError;
@@ -561,8 +490,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
       _saveError = null;
     });
 
-    if (baseError != null ||
-        streamError != null ||
+    if (streamError != null ||
         socketError != null ||
         profileError != null ||
         thresholdError != null) {
@@ -579,11 +507,17 @@ class _SettingsSheetState extends State<SettingsSheet> {
     final next = widget.controller.settings.copyWith(
       mode: _mode,
       demoScenario: _scenario,
-      apiBaseUrl: UrlRules.normalizeBase(_baseUrl.text),
-      visionStreamUrl: stream,
-      visionSocketUrl: socket.isEmpty
+
+      // Supabase uses the URL configured at app initialization.
+      // Do not keep the legacy REST base URL in Supabase mode.
+      apiBaseUrl: _mode == DataSourceMode.api
           ? ''
-          : UrlRules.normalizeSocket(socket),
+          : widget.controller.settings.apiBaseUrl,
+
+      visionStreamUrl: stream,
+
+      visionSocketUrl: socket.isEmpty ? '' : UrlRules.normalizeSocket(socket),
+
       bmkgApiKey: _bmkgKey.text.trim(),
       sensorReadingIntervalMinutes: _intervalMinutes,
     );
@@ -601,9 +535,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
       Navigator.of(context).pop(true);
 
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Pengaturan berhasil disimpan.'),
-        ),
+        const SnackBar(content: Text('Pengaturan berhasil disimpan.')),
       );
     } catch (_) {
       if (!mounted) return;
@@ -611,7 +543,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
       setState(() {
         _saving = false;
         _saveError =
-        'Pengaturan tidak dapat disimpan. '
+            'Pengaturan tidak dapat disimpan. '
             'Periksa penyimpanan perangkat dan coba kembali.';
       });
     }
@@ -626,14 +558,6 @@ class _SettingsSheetState extends State<SettingsSheet> {
 
     setState(() {
       _profileError = null;
-    });
-  }
-
-  void _clearBaseError() {
-    if (_baseError == null) return;
-
-    setState(() {
-      _baseError = null;
     });
   }
 
@@ -667,15 +591,12 @@ class _SettingsSheetState extends State<SettingsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final duration = AppMotion.duration(
-      context,
-      AppMotion.quick,
-    );
+    final duration = AppMotion.duration(context, AppMotion.quick);
 
     return AppSheetFrame(
       title: 'Pengaturan',
       subtitle:
-      'Kelola profil greenhouse, sumber data, interval pembaruan, '
+          'Kelola profil greenhouse, sumber data, interval pembaruan, '
           'notifikasi, ambang sensor, koneksi server, dan kamera.',
       footer: SizedBox(
         width: double.infinity,
@@ -691,32 +612,24 @@ class _SettingsSheetState extends State<SettingsSheet> {
           ),
           child: _saving
               ? const SizedBox.square(
-            dimension: 18,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: Colors.white,
-            ),
-          )
+                  dimension: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
               : const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.save_outlined,
-                size: 18,
-              ),
-              SizedBox(width: 8),
-              Text('Simpan pengaturan'),
-            ],
-          ),
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.save_outlined, size: 18),
+                    SizedBox(width: 8),
+                    Text('Simpan pengaturan'),
+                  ],
+                ),
         ),
       ),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          20,
-          18,
-          20,
-          24,
-        ),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
         children: [
           // --------------------------------------------------
           // LOADING LOCAL PREFERENCES
@@ -733,7 +646,6 @@ class _SettingsSheetState extends State<SettingsSheet> {
           // --------------------------------------------------
           // SAVE ERROR
           // --------------------------------------------------
-
           if (_saveError != null) ...[
             NoticeBanner(
               title: 'Gagal menyimpan',
@@ -746,12 +658,11 @@ class _SettingsSheetState extends State<SettingsSheet> {
           // ==================================================
           // 1. GREENHOUSE PROFILE
           // ==================================================
-
           const _SheetSection(
             index: '01',
             title: 'Profil greenhouse',
             description:
-            'Informasi dasar greenhouse yang digunakan '
+                'Informasi dasar greenhouse yang digunakan '
                 'pada aplikasi monitoring.',
           ),
 
@@ -817,7 +728,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
 
           const _LocalStorageNote(
             text:
-            'Nama, lokasi, dan zona waktu profil disimpan '
+                'Nama, lokasi, dan zona waktu profil disimpan '
                 'secara lokal pada perangkat ini.',
           ),
 
@@ -826,12 +737,11 @@ class _SettingsSheetState extends State<SettingsSheet> {
           // ==================================================
           // 2. SENSOR DATA SOURCE
           // ==================================================
-
           const _SheetSection(
             index: '02',
             title: 'Sumber data sensor',
             description:
-            'Pilih sumber data yang digunakan untuk '
+                'Pilih sumber data yang digunakan untuk '
                 'menampilkan kondisi greenhouse.',
           ),
 
@@ -846,7 +756,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
               ),
               SegmentOption(
                 DataSourceMode.api,
-                'REST API',
+                'Supabase',
                 icon: Icons.cloud_outlined,
               ),
             ],
@@ -854,7 +764,6 @@ class _SettingsSheetState extends State<SettingsSheet> {
             onChanged: (value) {
               setState(() {
                 _mode = value;
-                _baseError = null;
               });
             },
           ),
@@ -865,18 +774,24 @@ class _SettingsSheetState extends State<SettingsSheet> {
             alignment: Alignment.topCenter,
             child: _mode == DataSourceMode.demo
                 ? _DemoSettings(
-              scenario: _scenario,
-              onChanged: (value) {
-                setState(() {
-                  _scenario = value;
-                });
-              },
-            )
-                : _ApiSettings(
-              controller: _baseUrl,
-              errorText: _baseError,
-              onChanged: _clearBaseError,
-            ),
+                    scenario: _scenario,
+                    onChanged: (value) {
+                      setState(() {
+                        _scenario = value;
+                      });
+                    },
+                  )
+                : const Padding(
+                    padding: EdgeInsets.only(top: 15),
+                    child: _SettingsInformation(
+                      icon: Icons.cloud_done_outlined,
+                      title: 'Terhubung ke Supabase',
+                      description:
+                          'Data sensor dibaca langsung dari database Supabase. '
+                          'URL dan kunci koneksi sudah diatur melalui konfigurasi '
+                          'aplikasi sehingga Base URL REST tidak diperlukan.',
+                    ),
+                  ),
           ),
 
           const SizedBox(height: 29),
@@ -884,12 +799,11 @@ class _SettingsSheetState extends State<SettingsSheet> {
           // ==================================================
           // 3. APPLICATION DATA REFRESH INTERVAL
           // ==================================================
-
           const _SheetSection(
             index: '03',
             title: 'Interval pembaruan data',
             description:
-            'Atur seberapa sering aplikasi meminta '
+                'Atur seberapa sering aplikasi meminta '
                 'pembaruan data dari backend.',
           ),
 
@@ -917,7 +831,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
             icon: Icons.sync_rounded,
             title: 'Pembaruan aplikasi',
             description:
-            'Pengaturan ini mengatur interval polling data '
+                'Pengaturan ini mengatur interval polling data '
                 'oleh aplikasi. Ini tidak mengubah interval '
                 'sampling fisik sensor atau firmware ESP32. '
                 'Penerapan polling mengikuti dukungan repository '
@@ -929,45 +843,44 @@ class _SettingsSheetState extends State<SettingsSheet> {
           // ==================================================
           // 4. NOTIFICATIONS
           // ==================================================
-
           const _SheetSection(
             index: '04',
             title: 'Preferensi notifikasi',
             description:
-            'Pilih jenis peringatan yang ingin disimpan '
+                'Pilih jenis peringatan yang ingin disimpan '
                 'sebagai preferensi aplikasi.',
           ),
 
           const SizedBox(height: 7),
 
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 13,
-              vertical: 3,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 3),
             decoration: BoxDecoration(
               color: AppColors.card,
               borderRadius: BorderRadius.circular(15),
-              border: Border.all(
-                color: AppColors.line.withValues(alpha: 0.8),
-              ),
+              border: Border.all(color: AppColors.line.withValues(alpha: 0.8)),
             ),
             child: Column(
               children: [
-                for (var index = 0;
-                index < _defaultNotifications.length;
-                index++) ...[
+                for (
+                  var index = 0;
+                  index < _defaultNotifications.length;
+                  index++
+                ) ...[
                   _NotificationRow(
-                    title: _notificationTitles[
-                    _defaultNotifications.keys.elementAt(index)]!,
-                    description: _notificationDescriptions[
-                    _defaultNotifications.keys.elementAt(index)]!,
-                    value: _notifications[
-                    _defaultNotifications.keys.elementAt(index)] ??
+                    title:
+                        _notificationTitles[_defaultNotifications.keys
+                            .elementAt(index)]!,
+                    description:
+                        _notificationDescriptions[_defaultNotifications.keys
+                            .elementAt(index)]!,
+                    value:
+                        _notifications[_defaultNotifications.keys.elementAt(
+                          index,
+                        )] ??
                         false,
                     onChanged: (value) {
-                      final key =
-                      _defaultNotifications.keys.elementAt(index);
+                      final key = _defaultNotifications.keys.elementAt(index);
 
                       setState(() {
                         _notifications[key] = value;
@@ -976,10 +889,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
                   ),
 
                   if (index != _defaultNotifications.length - 1)
-                    const Divider(
-                      height: 1,
-                      color: AppColors.line,
-                    ),
+                    const Divider(height: 1, color: AppColors.line),
                 ],
               ],
             ),
@@ -989,7 +899,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
 
           const _LocalStorageNote(
             text:
-            'Preferensi notifikasi ini disimpan secara lokal. '
+                'Preferensi notifikasi ini disimpan secara lokal. '
                 'Pengiriman push notification atau notifikasi sistem '
                 'memerlukan integrasi service notifikasi.',
           ),
@@ -999,12 +909,11 @@ class _SettingsSheetState extends State<SettingsSheet> {
           // ==================================================
           // 5. SENSOR THRESHOLDS
           // ==================================================
-
           const _SheetSection(
             index: '05',
             title: 'Batas optimal sensor',
             description:
-            'Masukkan nilai minimum dan maksimum untuk '
+                'Masukkan nilai minimum dan maksimum untuk '
                 'parameter sensor. Biarkan kedua kolom kosong '
                 'jika batas belum ditentukan.',
           ),
@@ -1037,15 +946,13 @@ class _SettingsSheetState extends State<SettingsSheet> {
           ..._thresholdDefinitions
               .where((item) => item.key.startsWith('dht'))
               .map((definition) {
-            return _ThresholdEditorRow(
-              definition: definition,
-              minimumController:
-              _minimumControllers[definition.key]!,
-              maximumController:
-              _maximumControllers[definition.key]!,
-              onChanged: _clearThresholdError,
-            );
-          }),
+                return _ThresholdEditorRow(
+                  definition: definition,
+                  minimumController: _minimumControllers[definition.key]!,
+                  maximumController: _maximumControllers[definition.key]!,
+                  onChanged: _clearThresholdError,
+                );
+              }),
 
           const SizedBox(height: 7),
 
@@ -1057,15 +964,13 @@ class _SettingsSheetState extends State<SettingsSheet> {
 
           const SizedBox(height: 10),
 
-          ..._thresholdDefinitions
-              .where((item) => item.key == 'lux')
-              .map((definition) {
+          ..._thresholdDefinitions.where((item) => item.key == 'lux').map((
+            definition,
+          ) {
             return _ThresholdEditorRow(
               definition: definition,
-              minimumController:
-              _minimumControllers[definition.key]!,
-              maximumController:
-              _maximumControllers[definition.key]!,
+              minimumController: _minimumControllers[definition.key]!,
+              maximumController: _maximumControllers[definition.key]!,
               onChanged: _clearThresholdError,
             );
           }),
@@ -1083,21 +988,19 @@ class _SettingsSheetState extends State<SettingsSheet> {
           ..._thresholdDefinitions
               .where(
                 (item) =>
-            item.key == 'ph' ||
-                item.key == 'tds' ||
-                item.key == 'turbidity' ||
-                item.key == 'water_level',
-          )
+                    item.key == 'ph' ||
+                    item.key == 'tds' ||
+                    item.key == 'turbidity' ||
+                    item.key == 'water_level',
+              )
               .map((definition) {
-            return _ThresholdEditorRow(
-              definition: definition,
-              minimumController:
-              _minimumControllers[definition.key]!,
-              maximumController:
-              _maximumControllers[definition.key]!,
-              onChanged: _clearThresholdError,
-            );
-          }),
+                return _ThresholdEditorRow(
+                  definition: definition,
+                  minimumController: _minimumControllers[definition.key]!,
+                  maximumController: _maximumControllers[definition.key]!,
+                  onChanged: _clearThresholdError,
+                );
+              }),
 
           const SizedBox(height: 11),
 
@@ -1105,7 +1008,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
             icon: Icons.tune_rounded,
             title: 'Konfigurasi ambang lokal',
             description:
-            'Batas sensor disimpan pada perangkat ini. '
+                'Batas sensor disimpan pada perangkat ini. '
                 'Penggunaan batas untuk menentukan status sensor '
                 'atau memicu alarm harus dihubungkan ke logika '
                 'monitoring dan backend.',
@@ -1116,12 +1019,11 @@ class _SettingsSheetState extends State<SettingsSheet> {
           // ==================================================
           // 6. BMKG WEATHER
           // ==================================================
-
           const _SheetSection(
             index: '06',
             title: 'Cuaca BMKG',
             description:
-            'Konfigurasi API key untuk gateway BMKG. '
+                'Konfigurasi API key untuk gateway BMKG. '
                 'Key bersifat opsional jika aplikasi menggunakan '
                 'endpoint publik.',
           ),
@@ -1138,10 +1040,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
             decoration: InputDecoration(
               labelText: 'API Key BMKG (opsional)',
               hintText: 'Masukkan API Key BMKG',
-              prefixIcon: const Icon(
-                Icons.key_rounded,
-                size: 20,
-              ),
+              prefixIcon: const Icon(Icons.key_rounded, size: 20),
               suffixIcon: IconButton(
                 onPressed: () {
                   setState(() {
@@ -1159,7 +1058,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
                     : 'Tampilkan API key',
               ),
               helperText:
-              'Key disimpan pada konfigurasi aplikasi di perangkat ini.',
+                  'Key disimpan pada konfigurasi aplikasi di perangkat ini.',
             ),
           ),
 
@@ -1167,7 +1066,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
 
           const _LocalStorageNote(
             text:
-            'API key tidak ditampilkan dalam teks setelah '
+                'API key tidak ditampilkan dalam teks setelah '
                 'kolom disamarkan. Hindari membagikan key melalui '
                 'screenshot atau pesan publik.',
           ),
@@ -1177,12 +1076,11 @@ class _SettingsSheetState extends State<SettingsSheet> {
           // ==================================================
           // 7. VISION HUB CAMERA
           // ==================================================
-
           const _SheetSection(
             index: '07',
             title: 'Vision Hub dan kamera',
             description:
-            'Konfigurasikan sumber video MJPEG dan alamat '
+                'Konfigurasikan sumber video MJPEG dan alamat '
                 'WebSocket untuk metadata deteksi.',
           ),
 
@@ -1198,8 +1096,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
             enableSuggestions: false,
             textInputAction: TextInputAction.next,
             errorText: _streamError,
-            helperText:
-            'Contoh: http://alamat-server:5000/video_feed',
+            helperText: 'Contoh: http://alamat-server:5000/video_feed',
             onChanged: (_) => _clearStreamError(),
           ),
 
@@ -1216,7 +1113,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
             textInputAction: TextInputAction.done,
             errorText: _socketError,
             helperText:
-            'Digunakan untuk menerima metadata kotak dan label deteksi.',
+                'Digunakan untuk menerima metadata kotak dan label deteksi.',
             onChanged: (_) => _clearSocketError(),
           ),
 
@@ -1226,7 +1123,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
             icon: Icons.visibility_outlined,
             title: 'Sumber data Vision',
             description:
-            'Video berasal dari stream MJPEG server. '
+                'Video berasal dari stream MJPEG server. '
                 'Kotak dan label deteksi berasal dari metadata '
                 'WebSocket. URL metadata boleh dikosongkan '
                 'jika hanya ingin menampilkan video.',
@@ -1235,20 +1132,19 @@ class _SettingsSheetState extends State<SettingsSheet> {
           const SizedBox(height: 29),
 
           // ==================================================
-          // 8. REST API CONTRACT
+          // 8. SUPABASE DATA SOURCE
           // ==================================================
-
           const _SheetSection(
             index: '08',
-            title: 'Kontrak REST API',
+            title: 'Integrasi database Supabase',
             description:
-            'Referensi endpoint yang digunakan oleh '
-                'integrasi aplikasi.',
+                'Tabel yang dibaca aplikasi untuk menampilkan '
+                'kondisi greenhouse.',
           ),
 
           const SizedBox(height: 10),
 
-          const _ApiContractCard(),
+          const _SupabaseInfoCard(),
 
           const SizedBox(height: 18),
         ],
@@ -1286,9 +1182,7 @@ class _SensorInventory extends StatelessWidget {
           bottomLeft: Radius.circular(9),
           bottomRight: Radius.circular(15),
         ),
-        border: Border.all(
-          color: AppColors.leaf.withValues(alpha: 0.15),
-        ),
+        border: Border.all(color: AppColors.leaf.withValues(alpha: 0.15)),
       ),
       child: Row(
         children: [
@@ -1317,11 +1211,7 @@ class _SensorInventory extends StatelessWidget {
 
                 Text(
                   '8 pembacaan DHT22 · 1 BH1750 · 4 parameter utama',
-                  style: AppType.inter(
-                    9,
-                    color: AppColors.mute,
-                    height: 1.35,
-                  ),
+                  style: AppType.inter(9, color: AppColors.mute, height: 1.35),
                 ),
               ],
             ),
@@ -1367,11 +1257,7 @@ class _SheetSection extends StatelessWidget {
           ),
           child: Text(
             index,
-            style: AppType.numeric(
-              9,
-              weight: 700,
-              color: AppColors.leafDark,
-            ),
+            style: AppType.numeric(9, weight: 700, color: AppColors.leafDark),
           ),
         ),
 
@@ -1395,11 +1281,7 @@ class _SheetSection extends StatelessWidget {
 
               Text(
                 description,
-                style: AppType.inter(
-                  10.5,
-                  color: AppColors.mute,
-                  height: 1.45,
-                ),
+                style: AppType.inter(10.5, color: AppColors.mute, height: 1.45),
               ),
             ],
           ),
@@ -1455,10 +1337,7 @@ class _SettingsTextField extends StatelessWidget {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        prefixIcon: Icon(
-          icon,
-          size: 19,
-        ),
+        prefixIcon: Icon(icon, size: 19),
         errorText: errorText,
         helperText: helperText,
       ),
@@ -1471,45 +1350,30 @@ class _SettingsTextField extends StatelessWidget {
 // ============================================================
 
 class _LocalStorageNote extends StatelessWidget {
-  const _LocalStorageNote({
-    required this.text,
-  });
+  const _LocalStorageNote({required this.text});
 
   final String text;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 11,
-        vertical: 10,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.page,
         borderRadius: BorderRadius.circular(AppRadius.inner),
-        border: Border.all(
-          color: AppColors.line.withValues(alpha: 0.75),
-        ),
+        border: Border.all(color: AppColors.line.withValues(alpha: 0.75)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.storage_outlined,
-            color: AppColors.mute,
-            size: 15,
-          ),
+          const Icon(Icons.storage_outlined, color: AppColors.mute, size: 15),
 
           const SizedBox(width: 8),
 
           Expanded(
             child: Text(
               text,
-              style: AppType.inter(
-                9.5,
-                color: AppColors.mute,
-                height: 1.45,
-              ),
+              style: AppType.inter(9.5, color: AppColors.mute, height: 1.45),
             ),
           ),
         ],
@@ -1540,9 +1404,7 @@ class _SettingsInformation extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.page,
         borderRadius: BorderRadius.circular(AppRadius.inner),
-        border: Border.all(
-          color: AppColors.line.withValues(alpha: 0.75),
-        ),
+        border: Border.all(color: AppColors.line.withValues(alpha: 0.75)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1554,11 +1416,7 @@ class _SettingsInformation extends StatelessWidget {
               color: AppColors.infoSoft,
               borderRadius: BorderRadius.circular(9),
             ),
-            child: Icon(
-              icon,
-              size: 16,
-              color: AppColors.info,
-            ),
+            child: Icon(icon, size: 16, color: AppColors.info),
           ),
 
           const SizedBox(width: 9),
@@ -1569,11 +1427,7 @@ class _SettingsInformation extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: AppType.inter(
-                    10,
-                    weight: 700,
-                    color: AppColors.ink,
-                  ),
+                  style: AppType.inter(10, weight: 700, color: AppColors.ink),
                 ),
 
                 const SizedBox(height: 4),
@@ -1600,9 +1454,7 @@ class _SettingsInformation extends StatelessWidget {
 // ============================================================
 
 class _InlineError extends StatelessWidget {
-  const _InlineError({
-    required this.message,
-  });
+  const _InlineError({required this.message});
 
   final String message;
 
@@ -1621,10 +1473,7 @@ class _InlineError extends StatelessWidget {
         Expanded(
           child: Text(
             message,
-            style: AppType.inter(
-              10,
-              color: AppColors.danger,
-            ),
+            style: AppType.inter(10, color: AppColors.danger),
           ),
         ),
       ],
@@ -1637,10 +1486,7 @@ class _InlineError extends StatelessWidget {
 // ============================================================
 
 class _DemoSettings extends StatelessWidget {
-  const _DemoSettings({
-    required this.scenario,
-    required this.onChanged,
-  });
+  const _DemoSettings({required this.scenario, required this.onChanged});
 
   final DemoScenario scenario;
   final ValueChanged<DemoScenario> onChanged;
@@ -1648,13 +1494,12 @@ class _DemoSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final caption = switch (scenario) {
-      DemoScenario.healthy =>
-      'Semua sensor dalam ambang normal.',
+      DemoScenario.healthy => 'Semua sensor dalam ambang normal.',
       DemoScenario.warning =>
-      'Beberapa sensor di luar ambang untuk menguji peringatan.',
+        'Beberapa sensor di luar ambang untuk menguji peringatan.',
       DemoScenario.stale =>
-      'Pembacaan terakhir dimundurkan 22 menit untuk '
-          'menguji status data basi.',
+        'Pembacaan terakhir dimundurkan 22 menit untuk '
+            'menguji status data basi.',
     };
 
     return Padding(
@@ -1664,20 +1509,14 @@ class _DemoSettings extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.cardGreen,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: AppColors.leaf.withValues(alpha: 0.15),
-          ),
+          border: Border.all(color: AppColors.leaf.withValues(alpha: 0.15)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Skenario demo',
-              style: AppType.inter(
-                11.5,
-                weight: 700,
-                color: AppColors.ink,
-              ),
+              style: AppType.inter(11.5, weight: 700, color: AppColors.ink),
             ),
 
             const SizedBox(height: 9),
@@ -1685,18 +1524,9 @@ class _DemoSettings extends StatelessWidget {
             AppSegmented<DemoScenario>(
               compact: true,
               options: const [
-                SegmentOption(
-                  DemoScenario.healthy,
-                  'Normal',
-                ),
-                SegmentOption(
-                  DemoScenario.warning,
-                  'Waspada',
-                ),
-                SegmentOption(
-                  DemoScenario.stale,
-                  'Data basi',
-                ),
+                SegmentOption(DemoScenario.healthy, 'Normal'),
+                SegmentOption(DemoScenario.warning, 'Waspada'),
+                SegmentOption(DemoScenario.stale, 'Data basi'),
               ],
               selected: scenario,
               onChanged: onChanged,
@@ -1706,52 +1536,10 @@ class _DemoSettings extends StatelessWidget {
 
             Text(
               caption,
-              style: AppType.inter(
-                10,
-                color: AppColors.mute,
-                height: 1.4,
-              ),
+              style: AppType.inter(10, color: AppColors.mute, height: 1.4),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-// ============================================================
-// API SETTINGS
-// ============================================================
-
-class _ApiSettings extends StatelessWidget {
-  const _ApiSettings({
-    required this.controller,
-    required this.errorText,
-    required this.onChanged,
-  });
-
-  final TextEditingController controller;
-  final String? errorText;
-  final VoidCallback onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 15),
-      child: _SettingsTextField(
-        controller: controller,
-        label: 'Base URL API',
-        hint: 'http://192.168.1.10:8000',
-        icon: Icons.link_rounded,
-        keyboardType: TextInputType.url,
-        textInputAction: TextInputAction.next,
-        autocorrect: false,
-        enableSuggestions: false,
-        errorText: errorText,
-        helperText:
-        'Gunakan alamat server yang dapat dijangkau '
-            'dari ponsel, bukan localhost.',
-        onChanged: (_) => onChanged(),
       ),
     );
   }
@@ -1786,22 +1574,14 @@ class _NotificationRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: AppType.inter(
-                    11,
-                    weight: 600,
-                    color: AppColors.ink,
-                  ),
+                  style: AppType.inter(11, weight: 600, color: AppColors.ink),
                 ),
 
                 const SizedBox(height: 4),
 
                 Text(
                   description,
-                  style: AppType.inter(
-                    9.5,
-                    color: AppColors.mute,
-                    height: 1.4,
-                  ),
+                  style: AppType.inter(9.5, color: AppColors.mute, height: 1.4),
                 ),
               ],
             ),
@@ -1838,10 +1618,7 @@ class _ThresholdGroupHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 11,
-        vertical: 9,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
       decoration: BoxDecoration(
         color: AppColors.cardGreen,
         borderRadius: const BorderRadius.only(
@@ -1853,11 +1630,7 @@ class _ThresholdGroupHeading extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(
-            icon,
-            size: 17,
-            color: AppColors.leafDark,
-          ),
+          Icon(icon, size: 17, color: AppColors.leafDark),
 
           const SizedBox(width: 8),
 
@@ -1878,10 +1651,7 @@ class _ThresholdGroupHeading extends StatelessWidget {
 
                 Text(
                   subtitle,
-                  style: AppType.inter(
-                    8.5,
-                    color: AppColors.mute,
-                  ),
+                  style: AppType.inter(8.5, color: AppColors.mute),
                 ),
               ],
             ),
@@ -1923,30 +1693,19 @@ class _ThresholdEditorRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   definition.label,
-                  style: AppType.inter(
-                    10.5,
-                    weight: 600,
-                    color: AppColors.ink,
-                  ),
+                  style: AppType.inter(10.5, weight: 600, color: AppColors.ink),
                 ),
               ),
 
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 7,
-                  vertical: 3,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
                   color: AppColors.page,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   definition.unit,
-                  style: AppType.inter(
-                    9,
-                    weight: 600,
-                    color: AppColors.mute,
-                  ),
+                  style: AppType.inter(9, weight: 600, color: AppColors.mute),
                 ),
               ),
             ],
@@ -1959,8 +1718,7 @@ class _ThresholdEditorRow extends StatelessWidget {
               Expanded(
                 child: TextField(
                   controller: minimumController,
-                  keyboardType:
-                  const TextInputType.numberWithOptions(
+                  keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                     signed: false,
                   ),
@@ -1969,10 +1727,7 @@ class _ThresholdEditorRow extends StatelessWidget {
                   decoration: const InputDecoration(
                     labelText: 'Minimum',
                     hintText: 'Belum diatur',
-                    prefixIcon: Icon(
-                      Icons.arrow_downward_rounded,
-                      size: 16,
-                    ),
+                    prefixIcon: Icon(Icons.arrow_downward_rounded, size: 16),
                     isDense: true,
                   ),
                 ),
@@ -1983,8 +1738,7 @@ class _ThresholdEditorRow extends StatelessWidget {
               Expanded(
                 child: TextField(
                   controller: maximumController,
-                  keyboardType:
-                  const TextInputType.numberWithOptions(
+                  keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                     signed: false,
                   ),
@@ -1993,10 +1747,7 @@ class _ThresholdEditorRow extends StatelessWidget {
                   decoration: const InputDecoration(
                     labelText: 'Maksimum',
                     hintText: 'Belum diatur',
-                    prefixIcon: Icon(
-                      Icons.arrow_upward_rounded,
-                      size: 16,
-                    ),
+                    prefixIcon: Icon(Icons.arrow_upward_rounded, size: 16),
                     isDense: true,
                   ),
                 ),
@@ -2006,10 +1757,7 @@ class _ThresholdEditorRow extends StatelessWidget {
 
           const SizedBox(height: 11),
 
-          Divider(
-            height: 1,
-            color: AppColors.line.withValues(alpha: 0.8),
-          ),
+          Divider(height: 1, color: AppColors.line.withValues(alpha: 0.8)),
         ],
       ),
     );
@@ -2017,11 +1765,18 @@ class _ThresholdEditorRow extends StatelessWidget {
 }
 
 // ============================================================
-// API CONTRACT CARD
+// SUPABASE DATA SOURCE CARD
 // ============================================================
 
-class _ApiContractCard extends StatelessWidget {
-  const _ApiContractCard();
+class _SupabaseInfoCard extends StatelessWidget {
+  const _SupabaseInfoCard();
+
+  static const _tables = [
+    ('dht_nodes', 'Daftar empat node DHT22'),
+    ('dht_readings', 'Riwayat suhu dan kelembapan'),
+    ('water_sensor_readings', 'Pembacaan kualitas air'),
+    ('actuators', 'Status aktuator'),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -2035,9 +1790,7 @@ class _ApiContractCard extends StatelessWidget {
           bottomLeft: Radius.circular(8),
           bottomRight: Radius.circular(15),
         ),
-        border: Border.all(
-          color: AppColors.lineDark.withValues(alpha: 0.35),
-        ),
+        border: Border.all(color: AppColors.lineDark.withValues(alpha: 0.35)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2045,15 +1798,13 @@ class _ApiContractCard extends StatelessWidget {
           Row(
             children: [
               const Icon(
-                Icons.terminal_rounded,
+                Icons.storage_rounded,
                 size: 17,
                 color: AppColors.leafLight,
               ),
-
               const SizedBox(width: 8),
-
               Text(
-                'REST ENDPOINTS',
+                'SUPABASE TABLES',
                 style: AppType.inter(
                   9,
                   weight: 700,
@@ -2062,112 +1813,57 @@ class _ApiContractCard extends StatelessWidget {
               ),
             ],
           ),
-
           const SizedBox(height: 12),
-
-          const _EndpointLine(
-            method: 'GET',
-            path: '/api/state',
-          ),
-
-          const _EndpointLine(
-            method: 'GET',
-            path: '/api/history?range=day|week|month',
-          ),
-
-          const _EndpointLine(
-            method: 'GET',
-            path: '/api/weather?adm4=32.73.14.1002',
-          ),
-
-          const _EndpointLine(
-            method: 'POST',
-            path: '/api/actuator  { id, on }',
-          ),
-
-          const SizedBox(height: 12),
-
-          Divider(
-            height: 1,
-            color: Colors.white.withValues(alpha: 0.12),
-          ),
-
+          for (final table in _tables)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 9),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.table_chart_outlined,
+                    size: 14,
+                    color: AppColors.leafLight,
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          table.$1,
+                          style: AppType.inter(
+                            9.5,
+                            weight: 600,
+                            color: AppColors.textOnDark,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          table.$2,
+                          style: AppType.inter(
+                            8.5,
+                            color: AppColors.textOnDark.withValues(alpha: 0.68),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 3),
+          Divider(height: 1, color: Colors.white.withValues(alpha: 0.12)),
           const SizedBox(height: 10),
-
           Text(
-            'Interval pembaruan, ambang sensor, profil, dan '
-                'preferensi notifikasi saat ini disimpan lokal. '
-                'Endpoint backend untuk menyinkronkan konfigurasi '
-                'tersebut belum termasuk dalam kontrak REST di atas.',
+            'Pembacaan database menggunakan koneksi Supabase yang '
+            'diinisialisasi saat aplikasi dijalankan. Kontrol aktuator '
+            'belum diaktifkan dan akan menggunakan backend perintah '
+            'yang aman pada tahap berikutnya.',
             style: AppType.inter(
               9.5,
               color: AppColors.textOnDark.withValues(alpha: 0.72),
               height: 1.5,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ============================================================
-// ENDPOINT LINE
-// ============================================================
-
-class _EndpointLine extends StatelessWidget {
-  const _EndpointLine({
-    required this.method,
-    required this.path,
-  });
-
-  final String method;
-  final String path;
-
-  @override
-  Widget build(BuildContext context) {
-    final isPost = method == 'POST';
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 9),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 37,
-            padding: const EdgeInsets.symmetric(
-              vertical: 4,
-            ),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: isPost
-                  ? AppColors.warning.withValues(alpha: 0.16)
-                  : AppColors.leaf.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(5),
-            ),
-            child: Text(
-              method,
-              style: AppType.numeric(
-                8,
-                weight: 700,
-                color: isPost
-                    ? AppColors.lime
-                    : AppColors.leafLight,
-              ),
-            ),
-          ),
-
-          const SizedBox(width: 9),
-
-          Expanded(
-            child: Text(
-              path,
-              style: AppType.inter(
-                9.5,
-                weight: 500,
-                color: AppColors.textOnDark,
-                height: 1.5,
-              ),
             ),
           ),
         ],
