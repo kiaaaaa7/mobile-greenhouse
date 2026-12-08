@@ -223,180 +223,101 @@ class _ActuatorTile extends StatelessWidget {
           child: AnimatedContainer(
             duration: duration,
             curve: Curves.easeOutCubic,
-            height: 124,
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 11),
+            constraints: const BoxConstraints(minHeight: 128),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
             decoration: BoxDecoration(
               color: background,
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(23),
-                topRight: Radius.circular(15),
-                bottomRight: Radius.circular(22),
-                bottomLeft: Radius.circular(16),
-              ),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: on
-                    ? color.withValues(alpha: 0.30)
-                    : AppColors.line.withValues(alpha: 0.82),
+                    ? color.withValues(alpha: 0.4)
+                    : AppColors.line,
                 width: on ? 1.3 : 1,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: color.withValues(
-                    alpha: on ? 0.09 : 0.035,
-                  ),
-                  blurRadius: on ? 16 : 11,
-                  offset: const Offset(0, 5),
-                ),
-                BoxShadow(
-                  color: Colors.white.withValues(alpha: 0.70),
-                  blurRadius: 3,
-                  offset: const Offset(-1, -1),
-                ),
-              ],
+              boxShadow: const [AppColors.cardShadow],
             ),
-            child: ClipRRect(
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(22),
-                topRight: Radius.circular(14),
-                bottomRight: Radius.circular(21),
-                bottomLeft: Radius.circular(15),
-              ),
-              child: Stack(
-                children: [
-                  // ------------------------------------------
-                  // ABSTRACT BACKGROUND
-                  // ------------------------------------------
-
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: CustomPaint(
-                        painter: _ActuatorDecorationPainter(
-                          color: color,
-                          active: on,
-                        ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    AnimatedContainer(
+                      duration: duration,
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: iconBackground,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        icon,
+                        size: 19,
+                        color: color,
                       ),
                     ),
+
+                    const Spacer(),
+
+                    _MiniSwitch(
+                      on: on,
+                      pending: pending,
+                      color: AppColors.forest,
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 12),
+
+                Text(
+                  id.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.inter(
+                    12.5,
+                    weight: 650,
+                    color: AppColors.ink,
+                    height: 1.2,
                   ),
+                ),
 
-                  // ------------------------------------------
-                  // TILE CONTENT
-                  // ------------------------------------------
+                const SizedBox(height: 2),
 
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          // Icon tile.
-                          AnimatedContainer(
-                            duration: duration,
-                            width: 37,
-                            height: 37,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  iconBackground,
-                                  Color.lerp(
-                                    iconBackground,
-                                    Colors.white,
-                                    0.32,
-                                  )!,
-                                ],
-                              ),
-                              borderRadius: const BorderRadius.only(
-                                topLeft: Radius.circular(14),
-                                topRight: Radius.circular(10),
-                                bottomRight: Radius.circular(15),
-                                bottomLeft: Radius.circular(10),
-                              ),
-                              border: Border.all(
-                                color: color.withValues(alpha: 0.12),
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: color.withValues(alpha: 0.08),
-                                  blurRadius: 7,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                            alignment: Alignment.center,
-                            child: Icon(
-                              icon,
-                              size: 20,
-                              color: color,
-                            ),
-                          ),
-
-                          const Spacer(),
-
-                          _MiniSwitch(
-                            on: on,
-                            pending: pending,
-                            color: color,
-                          ),
-                        ],
-                      ),
-
-                      const Spacer(),
-
-                      // Actuator name.
-                      Text(
-                        id.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.inter(
-                          12,
-                          weight: 700,
-                          color: AppColors.ink,
-                          height: 1.2,
-                        ),
-                      ),
-
-                      const SizedBox(height: 3),
-
-                      // Actuator description.
-                      Text(
-                        description,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.inter(
-                          9,
-                          color: AppColors.mute,
-                          height: 1.2,
-                        ),
-                      ),
-
-                      const SizedBox(height: 6),
-
-                      // Active or inactive status.
-                      AnimatedDefaultTextStyle(
-                        duration: duration,
-                        curve: Curves.easeOut,
-                        style: AppType.inter(
-                          10,
-                          weight: 700,
-                          color: pending
-                              ? AppColors.warning
-                              : on
-                              ? color
-                              : AppColors.mute,
-                          height: 1.2,
-                        ),
-                        child: Text(
-                          pending
-                              ? 'Memproses perintah...'
-                              : on
-                              ? 'Menyala'
-                              : 'Mati',
-                        ),
-                      ),
-                    ],
+                Text(
+                  description,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.inter(
+                    10.5,
+                    color: AppColors.mute,
+                    height: 1.2,
                   ),
-                ],
-              ),
+                ),
+
+                const SizedBox(height: 6),
+
+                AnimatedDefaultTextStyle(
+                  duration: duration,
+                  curve: Curves.easeOut,
+                  style: AppType.inter(
+                    10.5,
+                    weight: 650,
+                    color: pending
+                        ? AppColors.warning
+                        : on
+                            ? AppColors.forest
+                            : AppColors.mute,
+                    height: 1.2,
+                  ),
+                  child: Text(
+                    pending
+                        ? 'Memproses...'
+                        : on
+                            ? 'Menyala'
+                            : 'Mati',
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -435,33 +356,8 @@ class _MiniSwitch extends StatelessWidget {
       height: 26,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: on
-              ? [
-            color,
-            Color.lerp(color, AppColors.forestDeep, 0.18)!,
-          ]
-              : [
-            AppColors.line,
-            AppColors.skeleton,
-          ],
-        ),
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(14),
-          topRight: Radius.circular(11),
-          bottomRight: Radius.circular(14),
-          bottomLeft: Radius.circular(11),
-        ),
-        boxShadow: [
-          if (on)
-            BoxShadow(
-              color: color.withValues(alpha: 0.19),
-              blurRadius: 7,
-              offset: const Offset(0, 2),
-            ),
-        ],
+        color: on ? color : AppColors.line,
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Stack(
         children: [
@@ -583,106 +479,5 @@ class _ActuatorModeNotice extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-// ============================================================
-// ACTUATOR DECORATION PAINTER
-// ============================================================
-
-class _ActuatorDecorationPainter extends CustomPainter {
-  const _ActuatorDecorationPainter({
-    required this.color,
-    required this.active,
-  });
-
-  final Color color;
-  final bool active;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final width = size.width;
-    final height = size.height;
-
-    final opacity = active ? 0.12 : 0.055;
-
-    final organicPath = Path()
-      ..moveTo(width * 0.76, -height * 0.08)
-      ..cubicTo(
-        width * 0.92,
-        -height * 0.14,
-        width * 1.08,
-        height * 0.03,
-        width * 1.02,
-        height * 0.30,
-      )
-      ..cubicTo(
-        width * 0.98,
-        height * 0.49,
-        width * 0.84,
-        height * 0.54,
-        width * 0.72,
-        height * 0.41,
-      )
-      ..cubicTo(
-        width * 0.61,
-        height * 0.27,
-        width * 0.64,
-        height * 0.04,
-        width * 0.76,
-        -height * 0.08,
-      )
-      ..close();
-
-    final fill = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          color.withValues(alpha: opacity),
-          color.withValues(alpha: opacity * 0.25),
-        ],
-      ).createShader(
-        Rect.fromLTWH(
-          width * 0.60,
-          0,
-          width * 0.45,
-          height * 0.55,
-        ),
-      );
-
-    canvas.drawPath(organicPath, fill);
-
-    // Decorative curved line.
-    final curve = Path()
-      ..moveTo(width * 0.82, height * 0.05)
-      ..cubicTo(
-        width * 0.85,
-        height * 0.17,
-        width * 0.91,
-        height * 0.25,
-        width * 0.99,
-        height * 0.32,
-      );
-
-    final stroke = Paint()
-      ..color = color.withValues(alpha: opacity + 0.035)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..strokeCap = StrokeCap.round;
-
-    canvas.drawPath(curve, stroke);
-
-    // Small highlight.
-    canvas.drawCircle(
-      Offset(width * 0.93, height * 0.13),
-      2,
-      Paint()..color = Colors.white.withValues(alpha: 0.65),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _ActuatorDecorationPainter oldDelegate) {
-    return oldDelegate.color != color || oldDelegate.active != active;
   }
 }

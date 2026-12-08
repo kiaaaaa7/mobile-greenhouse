@@ -39,7 +39,7 @@ class _GreenhouseAppState extends State<GreenhouseApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'I-WILL Greenhouse',
+      title: 'GH Monitor',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       locale: const Locale('id', 'ID'),

@@ -16,7 +16,6 @@ import '../../state/greenhouse_state.dart';
 import 'widgets/actuator_panel.dart';
 import 'widgets/kpi_strip.dart';
 import 'widgets/sensor_card.dart';
-import 'widgets/water_panel.dart';
 import 'widgets/weather_widget.dart';
 
 // ============================================================
@@ -84,6 +83,15 @@ class DashboardScreen extends StatelessWidget {
               // ERROR NOTICE
               // ------------------------------------------------
 
+              if (state.mqttAlert != null && state.isMqtt) ...[
+                NoticeBanner(
+                  title: 'Peringatan sistem (MQTT)',
+                  message: state.mqttAlert!,
+                  tone: NoticeTone.warning,
+                ),
+                const SizedBox(height: 10),
+              ],
+
               if (state.showErrorBanner) ...[
                 NoticeBanner(
                   title: 'Gagal memuat data',
@@ -141,69 +149,44 @@ class DashboardScreen extends StatelessWidget {
                 ),
               ] else ...[
                 // ==============================================
-                // DHT22 SENSOR MONITORING
+                // SENSOR MONITORING
                 // ==============================================
 
                 const SizedBox(height: 27),
 
                 const _SectionAccent(
-                  label: 'MICROCLIMATE',
+                  label: 'MONITORING GREENHOUSE',
                 ),
 
                 const SizedBox(height: 7),
 
                 SectionHeader(
-                  title: 'Monitoring DHT22',
-                  caption: 'Suhu dan kelembapan pada empat titik',
+                  title: 'Ringkasan Kondisi',
+                  caption: 'Pantau kondisi greenhouse secara real-time.',
                 ),
 
                 const SizedBox(height: 14),
 
-                _DhtSensorGrid(
-                  readings: latest.dhtSensors,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: SensorCard(
+                        spec: Sensors.temperature,
+                        value: latest.temperature,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: SensorCard(
+                        spec: Sensors.humidity,
+                        value: latest.humidity,
+                      ),
+                    ),
+                  ],
                 ),
 
-                // ==============================================
-                // LUX METER BH1750
-                // ==============================================
-
-                const SizedBox(height: 27),
-
-                const _SectionAccent(
-                  label: 'LIGHT ENVIRONMENT',
-                ),
-
-                const SizedBox(height: 7),
-
-                SectionHeader(
-                  title: 'Intensitas cahaya',
-                  caption: 'Monitoring Lux Meter BH1750',
-                ),
-
-                const SizedBox(height: 14),
-
-                _LuxMeterPanel(
-                  reading: latest.luxMeter,
-                ),
-
-                // ==============================================
-                // WATER QUALITY
-                // ==============================================
-
-                const SizedBox(height: 27),
-
-                const _SectionAccent(
-                  label: 'WATER QUALITY',
-                ),
-
-                const SizedBox(height: 7),
-
-                SectionHeader(
-                  title: 'Kualitas air',
-                  caption: 'Parameter air nutrisi hidroponik',
-                ),
-
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
 
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -217,8 +200,8 @@ class DashboardScreen extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: SensorCard(
-                        spec: Sensors.tds,
-                        value: latest.tds,
+                        spec: Sensors.turbidity,
+                        value: latest.turbidity,
                       ),
                     ),
                   ],
@@ -226,26 +209,32 @@ class DashboardScreen extends StatelessWidget {
 
                 const SizedBox(height: 10),
 
-                SensorWideCard(
-                  spec: Sensors.turbidity,
-                  value: latest.turbidity,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: SensorCard(
+                        spec: Sensors.tds,
+                        value: latest.tds,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: SensorCard(
+                        spec: Sensors.waterLevel,
+                        value: latest.waterLevel,
+                      ),
+                    ),
+                  ],
                 ),
 
-                // ==============================================
-                // WATER LEVEL
-                // ==============================================
-
-                const SizedBox(height: 27),
-
-                const _SectionAccent(
-                  label: 'WATER RESERVOIR',
-                ),
-
-                const SizedBox(height: 7),
-
-                WaterPanel(
-                  level: latest.waterLevel,
-                ),
+                if (latest.luxMeter != null) ...[
+                  const SizedBox(height: 10),
+                  SensorWideCard(
+                    spec: Sensors.lux,
+                    value: latest.luxMeter?.lux,
+                  ),
+                ],
 
                 // ==============================================
                 // LATEST SENSOR DATA
@@ -342,200 +331,72 @@ class _DashboardHero extends StatelessWidget {
 
   final bool isDemo;
 
+  String _greeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 11) return 'Selamat pagi';
+    if (hour < 15) return 'Selamat siang';
+    if (hour < 18) return 'Selamat sore';
+    return 'Selamat malam';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 19, 16, 18),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(27),
-          topRight: Radius.circular(19),
-          bottomRight: Radius.circular(25),
-          bottomLeft: Radius.circular(17),
-        ),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.cream,
-            AppColors.leafLight.withValues(alpha: 0.76),
-            AppColors.sage.withValues(alpha: 0.42),
-          ],
-          stops: const [0, 0.65, 1],
-        ),
-        border: Border.all(
-          color: AppColors.leaf.withValues(alpha: 0.12),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.leafDark.withValues(alpha: 0.07),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: AppColors.line),
+        boxShadow: const [AppColors.cardShadow],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  Fmt.longDate(DateTime.now()).toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.inter(
+                    10.5,
+                    weight: 600,
+                    color: AppColors.mute,
+                    letterSpacing: 0.7,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              StatusChip(
+                label: isDemo ? 'Mode Demo' : 'Live',
+                tone: isDemo ? ChipTone.demo : ChipTone.success,
+                dense: true,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${_greeting()}, Admin GH',
+            style: AppType.hero(
+              size: 23,
+              color: AppColors.ink,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Ringkasan sensor lingkungan, kualitas air nutrisi, dan kontrol aktuator greenhouse.',
+            style: AppType.body(
+              size: 12.5,
+              color: AppColors.mute,
+            ),
           ),
         ],
-      ),
-      child: ClipRRect(
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(26),
-          topRight: Radius.circular(18),
-          bottomRight: Radius.circular(24),
-          bottomLeft: Radius.circular(16),
-        ),
-        child: Stack(
-          children: [
-            // Abstract botanical form.
-            Positioned(
-              right: -37,
-              top: -48,
-              child: Transform.rotate(
-                angle: -0.35,
-                child: Container(
-                  width: 160,
-                  height: 135,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.22),
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(80),
-                      topRight: Radius.circular(35),
-                      bottomRight: Radius.circular(88),
-                      bottomLeft: Radius.circular(44),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-            Positioned(
-              right: 27,
-              bottom: -56,
-              child: Transform.rotate(
-                angle: 0.32,
-                child: Container(
-                  width: 112,
-                  height: 100,
-                  decoration: BoxDecoration(
-                    color: AppColors.leaf.withValues(alpha: 0.075),
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(52),
-                      topRight: Radius.circular(35),
-                      bottomRight: Radius.circular(57),
-                      bottomLeft: Radius.circular(34),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-            // Decorative leaf mark.
-            Positioned(
-              right: 14,
-              top: 19,
-              child: Transform.rotate(
-                angle: -0.35,
-                child: Icon(
-                  Icons.eco_rounded,
-                  size: 47,
-                  color: AppColors.leafDark.withValues(alpha: 0.14),
-                ),
-              ),
-            ),
-
-            // Hero content.
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: BoxDecoration(
-                        color: AppColors.leaf,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 7),
-                    Text(
-                      'GREENHOUSE OVERVIEW',
-                      style: AppType.inter(
-                        9,
-                        weight: 700,
-                        color: AppColors.leafDark,
-                        letterSpacing: 1.45,
-                      ),
-                    ),
-                    const Spacer(),
-                    StatusChip(
-                      label: isDemo ? 'DEMO' : 'LIVE SOURCE',
-                      tone: isDemo ? ChipTone.demo : ChipTone.success,
-                      icon: isDemo
-                          ? Icons.science_outlined
-                          : Icons.cloud_done_outlined,
-                      dense: true,
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 13),
-
-                Text(
-                  'Ringkasan greenhouse',
-                  style: AppType.fraunces(
-                    25,
-                    color: AppColors.forestDeep,
-                  ).copyWith(
-                    fontWeight: FontWeight.w600,
-                    height: 1.15,
-                    letterSpacing: -0.45,
-                  ),
-                ),
-
-                const SizedBox(height: 6),
-
-                Text(
-                  Fmt.longDate(DateTime.now()),
-                  style: AppType.inter(
-                    11.5,
-                    color: AppColors.leafDark.withValues(alpha: 0.78),
-                    weight: 500,
-                  ),
-                ),
-
-                const SizedBox(height: 15),
-
-                Container(
-                  height: 1,
-                  width: 64,
-                  decoration: BoxDecoration(
-                    color: AppColors.leaf.withValues(alpha: 0.38),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-
-                const SizedBox(height: 10),
-
-                Text(
-                  'Pantau kondisi lingkungan, kualitas air, '
-                      'dan sistem kendali hidroponik dalam satu tempat.',
-                  style: AppType.inter(
-                    11,
-                    color: AppColors.forestDeep.withValues(alpha: 0.78),
-                    height: 1.5,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
       ),
     );
   }
 }
-
-// ============================================================
-// SECTION ACCENT
-// ============================================================
 
 class _SectionAccent extends StatelessWidget {
   const _SectionAccent({
@@ -546,33 +407,12 @@ class _SectionAccent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 6,
-          height: 6,
-          decoration: BoxDecoration(
-            color: AppColors.leaf,
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(6),
-              topRight: Radius.circular(2),
-              bottomRight: Radius.circular(6),
-              bottomLeft: Radius.circular(2),
-            ),
-          ),
-        ),
-        const SizedBox(width: 7),
-        Text(
-          label,
-          style: AppType.inter(
-            9,
-            weight: 700,
-            color: AppColors.leaf,
-            letterSpacing: 1.35,
-          ),
-        ),
-      ],
+    return Text(
+      label,
+      style: AppType.eyebrow(
+        size: 10.5,
+        color: AppColors.leaf,
+      ),
     );
   }
 }
@@ -594,7 +434,7 @@ class _LatestSensorTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = <_LatestSensorRow>[];
 
-    // Only the four configured DHT22 sensors are displayed.
+    // Configured DHT22 sensor (DHT_01).
     final dhtIds = DhtSensorIds.all;
 
     for (final sensorId in dhtIds) {
@@ -605,7 +445,7 @@ class _LatestSensorTable extends StatelessWidget {
           sensor: sensorId,
           value: sensor == null
               ? '--'
-              : '${sensor.temperature.toStringAsFixed(1)} °C / '
+              : '${sensor.temperature.toStringAsFixed(1)} Â°C / '
               '${sensor.humidity.toStringAsFixed(0)}%',
           status: sensor == null
               ? 'Belum ada data'
@@ -659,7 +499,7 @@ class _LatestSensorTable extends StatelessWidget {
     rows.addAll([
       _LatestSensorRow(
         sensor: 'Suhu utama',
-        value: '${reading.temperature.toStringAsFixed(1)} °C',
+        value: '${reading.temperature.toStringAsFixed(1)} Â°C',
         status: nodeStatus,
         statusColor: nodeStatusColor,
         timestamp: reading.timestamp,
@@ -899,439 +739,6 @@ class _SensorTableStatus extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-// ============================================================
-// DHT22 SENSOR GRID
-// ============================================================
-
-class _DhtSensorGrid extends StatelessWidget {
-  const _DhtSensorGrid({
-    required this.readings,
-  });
-
-  final List<DhtSensorReading> readings;
-
-  @override
-  Widget build(BuildContext context) {
-    // Always render exactly the four configured DHT22 sensors.
-    // Unknown API IDs are intentionally ignored.
-    // Missing readings remain empty; no fake values are generated.
-
-    final sensorIds = DhtSensorIds.all;
-
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: sensorIds.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-        childAspectRatio: 1.24,
-      ),
-      itemBuilder: (context, index) {
-        final sensorId = sensorIds[index];
-
-        final reading = readings.cast<DhtSensorReading?>().firstWhere(
-              (item) =>
-          item?.sensorId.trim().toUpperCase() ==
-              sensorId.trim().toUpperCase(),
-          orElse: () => null,
-        );
-
-        return _DhtSensorCard(
-          sensorId: sensorId,
-          reading: reading,
-        );
-      },
-    );
-  }
-}
-
-// ============================================================
-// DHT22 SENSOR CARD
-// ============================================================
-
-class _DhtSensorCard extends StatelessWidget {
-  const _DhtSensorCard({
-    required this.sensorId,
-    required this.reading,
-  });
-
-  final String sensorId;
-  final DhtSensorReading? reading;
-
-  @override
-  Widget build(BuildContext context) {
-    final available = reading != null;
-    final online = reading?.online ?? false;
-
-    final statusColor = !available
-        ? AppColors.mute
-        : online
-        ? AppColors.leaf
-        : AppColors.danger;
-
-    final temperature = reading?.temperature;
-    final humidity = reading?.humidity;
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(23),
-          topRight: Radius.circular(15),
-          bottomRight: Radius.circular(21),
-          bottomLeft: Radius.circular(16),
-        ),
-        border: Border.all(
-          color: AppColors.line.withValues(alpha: 0.76),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.leafDark.withValues(alpha: 0.045),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: ClipRect(
-        child: Stack(
-          children: [
-            Positioned(
-              right: -22,
-              top: -27,
-              child: Container(
-                width: 90,
-                height: 75,
-                decoration: BoxDecoration(
-                  color: AppColors.leafLight.withValues(alpha: 0.34),
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(45),
-                    topRight: Radius.circular(24),
-                    bottomRight: Radius.circular(48),
-                    bottomLeft: Radius.circular(23),
-                  ),
-                ),
-              ),
-            ),
-
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Sensor identity.
-                Row(
-                  children: [
-                    Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        color: AppColors.leafLight.withValues(alpha: 0.75),
-                        borderRadius: const BorderRadius.only(
-                          topLeft: Radius.circular(11),
-                          topRight: Radius.circular(8),
-                          bottomRight: Radius.circular(12),
-                          bottomLeft: Radius.circular(8),
-                        ),
-                      ),
-                      child: Icon(
-                        Icons.sensors_rounded,
-                        size: 17,
-                        color: AppColors.leafDark,
-                      ),
-                    ),
-                    const SizedBox(width: 7),
-                    Expanded(
-                      child: Text(
-                        sensorId,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.inter(
-                          11,
-                          weight: 700,
-                          color: AppColors.ink,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: BoxDecoration(
-                        color: statusColor,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ],
-                ),
-
-                const Spacer(),
-
-                // Temperature.
-                Row(
-                  children: [
-                    Icon(
-                      Icons.thermostat_rounded,
-                      size: 16,
-                      color: AppColors.clay,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      temperature == null
-                          ? '--'
-                          : '${temperature.toStringAsFixed(1)} °C',
-                      style: AppType.inter(
-                        17,
-                        weight: 700,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 7),
-
-                // Humidity and status.
-                Row(
-                  children: [
-                    Icon(
-                      Icons.water_drop_outlined,
-                      size: 15,
-                      color: AppColors.leaf,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      humidity == null
-                          ? '--'
-                          : '${humidity.toStringAsFixed(0)}%',
-                      style: AppType.inter(
-                        12,
-                        weight: 650,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                    const Spacer(),
-                    Flexible(
-                      child: Text(
-                        !available
-                            ? 'Belum ada data'
-                            : online
-                            ? 'Online'
-                            : 'Offline',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.inter(
-                          9,
-                          weight: 650,
-                          color: statusColor,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ============================================================
-// LUX METER PANEL
-// ============================================================
-
-class _LuxMeterPanel extends StatelessWidget {
-  const _LuxMeterPanel({
-    required this.reading,
-  });
-
-  final LuxMeterReading? reading;
-
-  @override
-  Widget build(BuildContext context) {
-    final available = reading != null;
-    final online = reading?.online ?? false;
-
-    final statusColor = !available
-        ? AppColors.mute
-        : online
-        ? AppColors.leaf
-        : AppColors.danger;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(17),
-      decoration: BoxDecoration(
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(24),
-          topRight: Radius.circular(17),
-          bottomRight: Radius.circular(22),
-          bottomLeft: Radius.circular(16),
-        ),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.card,
-            AppColors.cream.withValues(alpha: 0.75),
-          ],
-        ),
-        border: Border.all(
-          color: AppColors.line.withValues(alpha: 0.76),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.leafDark.withValues(alpha: 0.04),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 43,
-                height: 43,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AppColors.leafLight,
-                      AppColors.sage.withValues(alpha: 0.55),
-                    ],
-                  ),
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(16),
-                    topRight: Radius.circular(11),
-                    bottomRight: Radius.circular(17),
-                    bottomLeft: Radius.circular(11),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.leaf.withValues(alpha: 0.10),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  Icons.light_mode_rounded,
-                  color: AppColors.leafDark,
-                  size: 23,
-                ),
-              ),
-
-              const SizedBox(width: 11),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Lux Meter BH1750',
-                      style: AppType.inter(
-                        12,
-                        weight: 700,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      reading?.sensorId ?? 'LUX_01',
-                      style: AppType.inter(
-                        10,
-                        color: AppColors.mute,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              Container(
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(
-                  color: statusColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                !available
-                    ? 'Menunggu'
-                    : online
-                    ? 'Online'
-                    : 'Offline',
-                style: AppType.inter(
-                  10,
-                  color: statusColor,
-                  weight: 650,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 20),
-
-          if (reading == null)
-            Text(
-              'Belum ada pembacaan intensitas cahaya.',
-              style: AppType.inter(
-                12,
-                color: AppColors.mute,
-                height: 1.5,
-              ),
-            )
-          else ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  reading!.lux.toStringAsFixed(0),
-                  style: AppType.fraunces(
-                    37,
-                    color: AppColors.forestDeep,
-                  ).copyWith(
-                    fontWeight: FontWeight.w600,
-                    height: 1,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 5),
-                  child: Text(
-                    'lux',
-                    style: AppType.inter(
-                      13,
-                      color: AppColors.mute,
-                      weight: 600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 9),
-
-            Text(
-              'Terakhir diperbarui: ${_formatClock(reading!.timestamp)}',
-              style: AppType.inter(
-                10,
-                color: AppColors.mute,
-              ),
-            ),
-          ],
-        ],
-      ),
     );
   }
 }

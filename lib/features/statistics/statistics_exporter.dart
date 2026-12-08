@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:excel/excel.dart';
@@ -10,10 +9,6 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/format.dart';
 import '../../data/models.dart';
 
-// ============================================================
-// EXPORT EXCEPTION
-// ============================================================
-
 class ExportException implements Exception {
   const ExportException(this.message);
 
@@ -22,10 +17,6 @@ class ExportException implements Exception {
   @override
   String toString() => message;
 }
-
-// ============================================================
-// EXPORT RESULT
-// ============================================================
 
 class ExportResult {
   const ExportResult({
@@ -37,22 +28,8 @@ class ExportResult {
   final String path;
 }
 
-// ============================================================
-// STATISTICS EXPORTER
-// ============================================================
-
 class StatisticsExporter {
-  // Exactly four configured DHT22 sensors.
-  static const List<String> _dhtSensorIds = [
-    'DHT_01',
-    'DHT_02',
-    'DHT_03',
-    'DHT_04',
-  ];
-
-  // ==========================================================
-  // EXPORT EXCEL
-  // ==========================================================
+  static const String _dhtSensorId = DhtSensorIds.dht01;
 
   Future<ExportResult> export({
     required List<SensorReading> readings,
@@ -73,18 +50,10 @@ class StatisticsExporter {
       final dataSheet = excel['Data sensor'];
       excel.delete('Sheet1');
 
-      // ------------------------------------------------------
-      // SORT READINGS CHRONOLOGICALLY
-      // ------------------------------------------------------
-
       final sortedReadings = [...readings]
         ..sort(
-              (a, b) => a.timestamp.compareTo(b.timestamp),
+          (a, b) => a.timestamp.compareTo(b.timestamp),
         );
-
-      // ------------------------------------------------------
-      // DATA SHEET HEADERS
-      // ------------------------------------------------------
 
       final headers = <String>[
         'Waktu',
@@ -94,116 +63,54 @@ class StatisticsExporter {
         'TDS (ppm)',
         'Kekeruhan (NTU)',
         'Level air (%)',
-      ];
-
-      // DHT22: temperature, humidity, and status.
-      for (final sensorId in _dhtSensorIds) {
-        headers.addAll([
-          '$sensorId Suhu (°C)',
-          '$sensorId Kelembapan (%)',
-          '$sensorId Status',
-        ]);
-      }
-
-      // BH1750.
-      headers.addAll([
+        '$_dhtSensorId Suhu (°C)',
+        '$_dhtSensorId Kelembapan (%)',
+        '$_dhtSensorId Status',
         'BH1750 Lux (lx)',
         'BH1750 Status',
-      ]);
-
-      // Actuators.
-      headers.addAll([
         'Kipas',
         'Lampu',
         'Pompa air',
         'Pompa nutrisi',
-      ]);
+      ];
 
       dataSheet.appendRow([
-        for (final header in headers)
-          TextCellValue(header),
+        for (final header in headers) TextCellValue(header),
       ]);
 
       final timeFormat = DateFormat('yyyy-MM-dd HH:mm:ss');
 
-      // ------------------------------------------------------
-      // DATA SHEET ROWS
-      // ------------------------------------------------------
-
       for (final reading in sortedReadings) {
-        final row = <CellValue>[
+        final dht = _findDht(reading, _dhtSensorId);
+        final lux = reading.luxMeter;
+
+        dataSheet.appendRow(<CellValue>[
           TextCellValue(
             timeFormat.format(reading.timestamp),
           ),
-
-          // Main ESP32 readings.
           _numberCell(reading.temperature),
           _numberCell(reading.humidity),
           _numberCell(reading.ph),
           _numberCell(reading.tds),
           _numberCell(reading.turbidity),
           _numberCell(reading.waterLevel),
-        ];
-
-        // ----------------------------------------------
-        // FOUR DHT22 SENSORS
-        // ----------------------------------------------
-
-        for (final sensorId in _dhtSensorIds) {
-          final dht = _findDht(
-            reading,
-            sensorId,
-          );
-
-          row.addAll([
-            _dhtMeasurement(
-              dht,
-                  (sensor) => sensor.temperature,
-            ),
-            _dhtMeasurement(
-              dht,
-                  (sensor) => sensor.humidity,
-            ),
-            TextCellValue(_dhtStatus(dht)),
-          ]);
-        }
-
-        // ----------------------------------------------
-        // BH1750 LUX METER
-        // ----------------------------------------------
-
-        final lux = reading.luxMeter;
-
-        row.addAll([
+          _dhtMeasurement(
+            dht,
+            (sensor) => sensor.temperature,
+          ),
+          _dhtMeasurement(
+            dht,
+            (sensor) => sensor.humidity,
+          ),
+          TextCellValue(_dhtStatus(dht)),
           _luxMeasurement(lux),
           TextCellValue(_luxStatus(lux)),
+          TextCellValue(reading.actuators.fan ? 'ON' : 'OFF'),
+          TextCellValue(reading.actuators.light ? 'ON' : 'OFF'),
+          TextCellValue(reading.actuators.waterPump ? 'ON' : 'OFF'),
+          TextCellValue(reading.actuators.nutrientPump ? 'ON' : 'OFF'),
         ]);
-
-        // ----------------------------------------------
-        // ACTUATOR STATES
-        // ----------------------------------------------
-
-        row.addAll([
-          TextCellValue(
-            reading.actuators.fan ? 'ON' : 'OFF',
-          ),
-          TextCellValue(
-            reading.actuators.light ? 'ON' : 'OFF',
-          ),
-          TextCellValue(
-            reading.actuators.waterPump ? 'ON' : 'OFF',
-          ),
-          TextCellValue(
-            reading.actuators.nutrientPump ? 'ON' : 'OFF',
-          ),
-        ]);
-
-        dataSheet.appendRow(row);
       }
-
-      // ------------------------------------------------------
-      // DATA SHEET FORMATTING
-      // ------------------------------------------------------
 
       final headerStyle = CellStyle(
         bold: true,
@@ -223,21 +130,12 @@ class StatisticsExporter {
 
         if (column == 0) {
           dataSheet.setColumnWidth(column, 21);
-        } else if (column == 6) {
-          dataSheet.setColumnWidth(column, 16);
-        } else if (column >= 7 && column <= 18) {
-          // DHT22 measurement and status columns.
-          dataSheet.setColumnWidth(column, 17);
-        } else if (column == 20) {
+        } else if (column >= 7 && column <= 11) {
           dataSheet.setColumnWidth(column, 17);
         } else {
           dataSheet.setColumnWidth(column, 15);
         }
       }
-
-      // ======================================================
-      // ACTUATOR USAGE SHEET
-      // ======================================================
 
       if (usage != null && usage.isNotEmpty) {
         final usageSheet = excel['Pemakaian aktuator'];
@@ -254,35 +152,25 @@ class StatisticsExporter {
           ]);
         }
 
-        final usageHeaderStyle = CellStyle(
-          bold: true,
-          fontColorHex: ExcelColor.fromHexString('#1F4A37'),
-          backgroundColorHex: ExcelColor.fromHexString('#EAF4EE'),
-        );
-
         for (var column = 0; column < 2; column++) {
           usageSheet
               .cell(
-            CellIndex.indexByColumnRow(
-              columnIndex: column,
-              rowIndex: 0,
-            ),
-          )
-              .cellStyle = usageHeaderStyle;
+                CellIndex.indexByColumnRow(
+                  columnIndex: column,
+                  rowIndex: 0,
+                ),
+              )
+              .cellStyle = headerStyle;
         }
 
         usageSheet.setColumnWidth(0, 22);
         usageSheet.setColumnWidth(1, 25);
       }
 
-      // ======================================================
-      // INFORMATION SHEET
-      // ======================================================
-
       final infoSheet = excel['Info'];
 
       infoSheet.appendRow([
-        TextCellValue('I-WILL Greenhouse'),
+        TextCellValue('GH Monitor'),
       ]);
 
       infoSheet.appendRow([
@@ -318,8 +206,8 @@ class StatisticsExporter {
       ]);
 
       infoSheet.appendRow([
-        TextCellValue('Sensor DHT22'),
-        TextCellValue('4 sensor: DHT_01 sampai DHT_04'),
+        TextCellValue('Sensor suhu dan kelembapan'),
+        TextCellValue('DHT22 ($_dhtSensorId)'),
       ]);
 
       infoSheet.appendRow([
@@ -339,19 +227,15 @@ class StatisticsExporter {
           TextCellValue('Catatan'),
           TextCellValue(
             'Nilai sensor pada berkas ini adalah data demo, '
-                'bukan pembacaan greenhouse nyata.',
+            'bukan pembacaan greenhouse nyata.',
           ),
         ]);
       }
 
-      infoSheet.setColumnWidth(0, 22);
+      infoSheet.setColumnWidth(0, 28);
       infoSheet.setColumnWidth(1, 68);
 
       excel.setDefaultSheet('Data sensor');
-
-      // ======================================================
-      // SAVE EXCEL FILE
-      // ======================================================
 
       final bytes = excel.save();
 
@@ -364,7 +248,7 @@ class StatisticsExporter {
       final directory = await getTemporaryDirectory();
 
       final fileName =
-          'i-will-statistik-${range.name}-${Fmt.fileStamp(DateTime.now())}.xlsx';
+          'gh-monitor-statistik-${range.name}-${Fmt.fileStamp(DateTime.now())}.xlsx';
 
       final file = File(
         '${directory.path}${Platform.pathSeparator}$fileName',
@@ -375,24 +259,20 @@ class StatisticsExporter {
         flush: true,
       );
 
-      // ======================================================
-      // SHARE EXCEL FILE
-      // ======================================================
-
       await SharePlus.instance.share(
         ShareParams(
           files: [
             XFile(
               file.path,
               mimeType:
-              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ),
           ],
           fileNameOverrides: [fileName],
-          subject: 'I-WILL Greenhouse — ${range.label}',
+          subject: 'GH Monitor: ${range.label}',
           text: origin == DataOrigin.demo
-              ? 'Data demo I-WILL Greenhouse, bukan pembacaan greenhouse nyata.'
-              : 'Data I-WILL Greenhouse, ${range.label}.',
+              ? 'Data demo GH Monitor, bukan pembacaan greenhouse nyata.'
+              : 'Data GH Monitor, ${range.label}.',
           sharePositionOrigin: sharePositionOrigin,
         ),
       );
@@ -414,14 +294,10 @@ class StatisticsExporter {
     }
   }
 
-  // ==========================================================
-  // FIND DHT SENSOR BY ID
-  // ==========================================================
-
   DhtSensorReading? _findDht(
-      SensorReading reading,
-      String sensorId,
-      ) {
+    SensorReading reading,
+    String sensorId,
+  ) {
     for (final sensor in reading.dhtSensors) {
       if (sensor.sensorId == sensorId) {
         return sensor;
@@ -431,38 +307,24 @@ class StatisticsExporter {
     return null;
   }
 
-  // ==========================================================
-  // SAFE NUMERIC CELL
-  // ==========================================================
-
   CellValue _numberCell(double value) {
     if (!value.isFinite) {
-      return TextCellValue('—');
+      return TextCellValue('-');
     }
 
     return DoubleCellValue(value);
   }
 
-  // ==========================================================
-  // DHT22 MEASUREMENT CELL
-  // ==========================================================
-
   CellValue _dhtMeasurement(
-      DhtSensorReading? sensor,
-      double Function(DhtSensorReading) selectValue,
-      ) {
+    DhtSensorReading? sensor,
+    double Function(DhtSensorReading) selectValue,
+  ) {
     if (sensor == null) {
-      return TextCellValue('—');
+      return TextCellValue('-');
     }
 
-    final value = selectValue(sensor);
-
-    return _numberCell(value);
+    return _numberCell(selectValue(sensor));
   }
-
-  // ==========================================================
-  // DHT22 STATUS
-  // ==========================================================
 
   String _dhtStatus(DhtSensorReading? sensor) {
     if (sensor == null) {
@@ -472,21 +334,13 @@ class StatisticsExporter {
     return sensor.online ? 'Online' : 'Offline';
   }
 
-  // ==========================================================
-  // BH1750 MEASUREMENT CELL
-  // ==========================================================
-
   CellValue _luxMeasurement(LuxMeterReading? sensor) {
     if (sensor == null) {
-      return TextCellValue('—');
+      return TextCellValue('-');
     }
 
     return _numberCell(sensor.lux);
   }
-
-  // ==========================================================
-  // BH1750 STATUS
-  // ==========================================================
 
   String _luxStatus(LuxMeterReading? sensor) {
     if (sensor == null) {

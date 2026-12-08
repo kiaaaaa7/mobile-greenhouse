@@ -1,156 +1,125 @@
-
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-// ============================================================
-// GREENTEA TYPOGRAPHY SYSTEM
-// ============================================================
-
 abstract final class AppType {
-  // ----------------------------------------------------------
-  // EDITORIAL SERIF
-  // ----------------------------------------------------------
-
-  static TextStyle fraunces(
-      double size, {
-        double weight = 600,
-        Color color = AppColors.forest,
-        double height = 1.08,
-        double? letterSpacing,
-        bool italic = false,
-      }) {
-    return TextStyle(
-      fontFamily: 'Fraunces',
-      fontSize: size,
-      height: height,
+  static TextStyle heading(
+    double size, {
+    double weight = 700,
+    Color color = AppColors.ink,
+    double height = 1.2,
+    double? letterSpacing,
+    bool italic = false,
+  }) {
+    return inter(
+      size,
+      weight: weight,
       color: color,
-      letterSpacing: letterSpacing,
-      fontStyle: italic
-          ? FontStyle.italic
-          : FontStyle.normal,
-      fontVariations: [
-        FontVariation('wght', weight),
-        FontVariation(
-          'opsz',
-          size.clamp(9.0, 144.0).toDouble(),
-        ),
-        const FontVariation('SOFT', 35),
-        const FontVariation('WONK', 1),
-      ],
+      height: height,
+      letterSpacing: letterSpacing ?? -0.3,
+      italic: italic,
     );
   }
 
-  // ----------------------------------------------------------
-  // SANS SERIF INTERFACE FONT
-  // ----------------------------------------------------------
+  // Display headings use crisp bold Inter to match GH Monitor web.
+  static TextStyle fraunces(
+    double size, {
+    double weight = 700,
+    Color color = AppColors.ink,
+    double height = 1.15,
+    double? letterSpacing,
+    bool italic = false,
+  }) {
+    return inter(
+      size,
+      weight: weight,
+      color: color,
+      height: height,
+      letterSpacing: letterSpacing ?? -0.35,
+      italic: italic,
+    );
+  }
 
   static TextStyle inter(
-      double size, {
-        double weight = 450,
-        Color color = AppColors.ink,
-        double height = 1.42,
-        double? letterSpacing,
-        List<FontFeature>? features,
-        bool italic = false,
-      }) {
+    double size, {
+    double weight = 450,
+    Color color = AppColors.ink,
+    double height = 1.4,
+    double? letterSpacing,
+    List<FontFeature>? features,
+    bool italic = false,
+  }) {
     return TextStyle(
       fontFamily: 'Inter',
       fontSize: size,
       height: height,
       color: color,
       letterSpacing: letterSpacing,
-      fontStyle: italic
-          ? FontStyle.italic
-          : FontStyle.normal,
+      fontStyle: italic ? FontStyle.italic : FontStyle.normal,
       fontFeatures: features,
       fontVariations: [
         FontVariation('wght', weight),
-        FontVariation(
-          'opsz',
-          size.clamp(14.0, 32.0).toDouble(),
-        ),
+        FontVariation('opsz', size.clamp(14.0, 32.0).toDouble()),
       ],
     );
   }
 
-  // ----------------------------------------------------------
-  // NUMERIC STYLE
-  // ----------------------------------------------------------
-
   static TextStyle numeric(
-      double size, {
-        double weight = 650,
-        Color color = AppColors.forest,
-        double height = 1.0,
-      }) {
+    double size, {
+    double weight = 700,
+    Color color = AppColors.ink,
+    double height = 1.05,
+  }) {
     return inter(
       size,
       weight: weight,
       color: color,
       height: height,
-      features: const [
-        FontFeature.tabularFigures(),
-      ],
+      letterSpacing: -0.5,
+      features: const [FontFeature.tabularFigures()],
     );
   }
 
-  // ----------------------------------------------------------
-  // HERO TITLE
-  // ----------------------------------------------------------
-
   static TextStyle hero({
-    double size = 36,
-    Color color = AppColors.forest,
+    double size = 28,
+    Color color = AppColors.ink,
     bool italic = false,
   }) {
-    return fraunces(
+    return inter(
       size,
-      weight: 620,
+      weight: 700,
       color: color,
-      height: 1.02,
-      letterSpacing: -0.8,
+      height: 1.12,
+      letterSpacing: -0.6,
       italic: italic,
     );
   }
 
-  // ----------------------------------------------------------
-  // SECTION TITLE
-  // ----------------------------------------------------------
-
   static TextStyle section({
-    double size = 22,
-    Color color = AppColors.forest,
-  }) {
-    return fraunces(
-      size,
-      weight: 620,
-      color: color,
-      height: 1.12,
-      letterSpacing: -0.3,
-    );
-  }
-
-  // ----------------------------------------------------------
-  // EYEBROW / SMALL EDITORIAL LABEL
-  // ----------------------------------------------------------
-
-  static TextStyle eyebrow({
-    double size = 10,
-    Color color = AppColors.moss,
+    double size = 20,
+    Color color = AppColors.ink,
   }) {
     return inter(
       size,
-      weight: 750,
+      weight: 700,
       color: color,
       height: 1.2,
-      letterSpacing: 1.65,
+      letterSpacing: -0.35,
     );
   }
 
-  // ----------------------------------------------------------
-  // BODY COPY
-  // ----------------------------------------------------------
+  static TextStyle eyebrow({
+    double size = 10.5,
+    Color color = AppColors.leaf,
+  }) {
+    return inter(
+      size,
+      weight: 700,
+      color: color,
+      height: 1.2,
+      letterSpacing: 0.9,
+    );
+  }
 
   static TextStyle body({
     double size = 13.5,
@@ -161,16 +130,12 @@ abstract final class AppType {
       size,
       weight: weight,
       color: color,
-      height: 1.5,
+      height: 1.45,
     );
   }
 
-  // ----------------------------------------------------------
-  // CAPTION
-  // ----------------------------------------------------------
-
   static TextStyle caption({
-    double size = 11,
+    double size = 11.5,
     Color color = AppColors.mute,
     double weight = 500,
   }) {
@@ -182,25 +147,17 @@ abstract final class AppType {
     );
   }
 
-  // ----------------------------------------------------------
-  // SENSOR VALUE
-  // ----------------------------------------------------------
-
   static TextStyle sensorValue({
-    double size = 27,
-    Color color = AppColors.forest,
+    double size = 26,
+    Color color = AppColors.ink,
   }) {
     return numeric(
       size,
       weight: 750,
       color: color,
-      height: 1,
+      height: 1.05,
     );
   }
-
-  // ----------------------------------------------------------
-  // BUTTON LABEL
-  // ----------------------------------------------------------
 
   static TextStyle button({
     double size = 13,
@@ -208,189 +165,109 @@ abstract final class AppType {
   }) {
     return inter(
       size,
-      weight: 700,
+      weight: 600,
       color: color,
       height: 1.15,
-      letterSpacing: 0.15,
+      letterSpacing: 0.1,
     );
   }
 
-  // ----------------------------------------------------------
-  // TEXT THEME
-  // ----------------------------------------------------------
-
   static const TextTheme textTheme = TextTheme(
-    // Editorial headings.
-
     displayLarge: TextStyle(
-      fontFamily: 'Fraunces',
-      fontSize: 44,
-      height: 1.02,
-      letterSpacing: -0.8,
-      fontVariations: [
-        FontVariation('wght', 620),
-        FontVariation('opsz', 44),
-        FontVariation('SOFT', 35),
-        FontVariation('WONK', 1),
-      ],
-    ),
-
-    displayMedium: TextStyle(
-      fontFamily: 'Fraunces',
+      fontFamily: 'Inter',
       fontSize: 36,
-      height: 1.04,
-      letterSpacing: -0.6,
-      fontVariations: [
-        FontVariation('wght', 620),
-        FontVariation('opsz', 36),
-        FontVariation('SOFT', 35),
-        FontVariation('WONK', 1),
-      ],
-    ),
-
-    displaySmall: TextStyle(
-      fontFamily: 'Fraunces',
-      fontSize: 32,
-      height: 1.08,
-      fontVariations: [
-        FontVariation('wght', 620),
-        FontVariation('opsz', 32),
-        FontVariation('SOFT', 35),
-        FontVariation('WONK', 1),
-      ],
-    ),
-
-    headlineLarge: TextStyle(
-      fontFamily: 'Fraunces',
-      fontSize: 30,
       height: 1.1,
-      letterSpacing: -0.4,
-      fontVariations: [
-        FontVariation('wght', 620),
-        FontVariation('opsz', 30),
-        FontVariation('SOFT', 35),
-        FontVariation('WONK', 1),
-      ],
+      letterSpacing: -0.7,
+      fontVariations: [FontVariation('wght', 700), FontVariation('opsz', 32)],
     ),
-
-    headlineMedium: TextStyle(
-      fontFamily: 'Fraunces',
-      fontSize: 26,
+    displayMedium: TextStyle(
+      fontFamily: 'Inter',
+      fontSize: 30,
       height: 1.12,
-      fontVariations: [
-        FontVariation('wght', 620),
-        FontVariation('opsz', 26),
-        FontVariation('SOFT', 35),
-        FontVariation('WONK', 1),
-      ],
+      letterSpacing: -0.5,
+      fontVariations: [FontVariation('wght', 700), FontVariation('opsz', 30)],
     ),
-
+    displaySmall: TextStyle(
+      fontFamily: 'Inter',
+      fontSize: 26,
+      height: 1.15,
+      letterSpacing: -0.4,
+      fontVariations: [FontVariation('wght', 700), FontVariation('opsz', 26)],
+    ),
+    headlineLarge: TextStyle(
+      fontFamily: 'Inter',
+      fontSize: 24,
+      height: 1.18,
+      letterSpacing: -0.35,
+      fontVariations: [FontVariation('wght', 700), FontVariation('opsz', 24)],
+    ),
+    headlineMedium: TextStyle(
+      fontFamily: 'Inter',
+      fontSize: 21,
+      height: 1.2,
+      letterSpacing: -0.3,
+      fontVariations: [FontVariation('wght', 700), FontVariation('opsz', 21)],
+    ),
     headlineSmall: TextStyle(
-      fontFamily: 'Fraunces',
-      fontSize: 22,
-      height: 1.16,
-      fontVariations: [
-        FontVariation('wght', 600),
-        FontVariation('opsz', 22),
-        FontVariation('SOFT', 35),
-        FontVariation('WONK', 1),
-      ],
+      fontFamily: 'Inter',
+      fontSize: 18,
+      height: 1.22,
+      letterSpacing: -0.2,
+      fontVariations: [FontVariation('wght', 700), FontVariation('opsz', 18)],
     ),
-
-    // Interface headings.
-
     titleLarge: TextStyle(
       fontFamily: 'Inter',
-      fontSize: 20,
+      fontSize: 18,
       height: 1.25,
-      fontVariations: [
-        FontVariation('wght', 700),
-        FontVariation('opsz', 20),
-      ],
+      fontVariations: [FontVariation('wght', 700), FontVariation('opsz', 18)],
     ),
-
     titleMedium: TextStyle(
       fontFamily: 'Inter',
-      fontSize: 16,
+      fontSize: 15,
       height: 1.3,
-      fontVariations: [
-        FontVariation('wght', 650),
-        FontVariation('opsz', 16),
-      ],
+      fontVariations: [FontVariation('wght', 650), FontVariation('opsz', 15)],
     ),
-
     titleSmall: TextStyle(
       fontFamily: 'Inter',
-      fontSize: 14,
+      fontSize: 13.5,
       height: 1.3,
-      fontVariations: [
-        FontVariation('wght', 650),
-        FontVariation('opsz', 14),
-      ],
+      fontVariations: [FontVariation('wght', 650), FontVariation('opsz', 14)],
     ),
-
-    // Body text.
-
     bodyLarge: TextStyle(
       fontFamily: 'Inter',
       fontSize: 15,
-      height: 1.5,
-      fontVariations: [
-        FontVariation('wght', 450),
-        FontVariation('opsz', 15),
-      ],
+      height: 1.45,
+      fontVariations: [FontVariation('wght', 450), FontVariation('opsz', 15)],
     ),
-
     bodyMedium: TextStyle(
       fontFamily: 'Inter',
       fontSize: 13.5,
-      height: 1.5,
-      fontVariations: [
-        FontVariation('wght', 450),
-        FontVariation('opsz', 14),
-      ],
+      height: 1.45,
+      fontVariations: [FontVariation('wght', 450), FontVariation('opsz', 14)],
     ),
-
     bodySmall: TextStyle(
       fontFamily: 'Inter',
       fontSize: 12,
       height: 1.4,
-      fontVariations: [
-        FontVariation('wght', 500),
-        FontVariation('opsz', 14),
-      ],
+      fontVariations: [FontVariation('wght', 500), FontVariation('opsz', 14)],
     ),
-
-    // Labels.
-
     labelLarge: TextStyle(
       fontFamily: 'Inter',
       fontSize: 13,
       height: 1.25,
-      fontVariations: [
-        FontVariation('wght', 700),
-        FontVariation('opsz', 14),
-      ],
+      fontVariations: [FontVariation('wght', 650), FontVariation('opsz', 14)],
     ),
-
     labelMedium: TextStyle(
       fontFamily: 'Inter',
       fontSize: 12,
       height: 1.3,
-      fontVariations: [
-        FontVariation('wght', 600),
-        FontVariation('opsz', 14),
-      ],
+      fontVariations: [FontVariation('wght', 600), FontVariation('opsz', 14)],
     ),
-
     labelSmall: TextStyle(
       fontFamily: 'Inter',
       fontSize: 11,
       height: 1.3,
-      fontVariations: [
-        FontVariation('wght', 600),
-        FontVariation('opsz', 14),
-      ],
+      fontVariations: [FontVariation('wght', 600), FontVariation('opsz', 14)],
     ),
   );
 }

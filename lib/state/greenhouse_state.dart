@@ -9,6 +9,7 @@ import '../core/sensors.dart';
 import '../data/demo_data.dart';
 import '../data/greenhouse_repository.dart';
 import '../data/models.dart';
+import '../data/mqtt_service.dart';
 import '../data/settings.dart';
 
 // ============================================================
@@ -53,6 +54,8 @@ class GreenhouseState extends ChangeNotifier {
 
   late GreenhouseRepository _repository;
   late String _dataSettingsKey;
+  MqttGreenhouseService? _mqtt;
+  String? _mqttAlert;
 
   // ==========================================================
   // TIMERS AND CACHE
@@ -150,10 +153,17 @@ class GreenhouseState extends ChangeNotifier {
               ? DataOrigin.demo
               : DataOrigin.api);
 
-  bool get isDemo => origin == DataOrigin.demo;
+  bool get isDemo => _settings.settings.isDemo;
 
-  String get sourceLabel =>
-      isDemo ? 'Data demo' : 'REST API';
+  bool get isMqtt => _settings.settings.isMqtt;
+
+  String? get mqttAlert => _mqttAlert;
+
+  String get sourceLabel {
+    if (isDemo) return 'Data demo';
+    if (isMqtt) return 'MQTT Live';
+    return 'REST API';
+  }
 
   String get sourceDetail {
     if (isDemo) return 'Simulasi lokal';
@@ -406,6 +416,11 @@ class GreenhouseState extends ChangeNotifier {
 
     _startPolling();
 
+    if (isMqtt) {
+      await _connectMqtt();
+      return;
+    }
+
     await refresh();
   }
 
@@ -413,10 +428,74 @@ class GreenhouseState extends ChangeNotifier {
   // REFRESH GREENHOUSE DATA
   // ==========================================================
 
+  Future<void> _connectMqtt() async {
+    if (_disposed) return;
+
+    final s = _settings.settings;
+    _mqtt ??= MqttGreenhouseService(onUpdate: _handleMqttUpdate);
+
+    _initialLoading = _snapshot == null;
+    _refreshing = true;
+    _error = null;
+    _errorDismissed = false;
+    _safeNotify();
+
+    await _mqtt!.connect(
+      MqttConfig(
+        host: s.mqttHost,
+        port: s.mqttPort,
+        path: s.mqttPath,
+        clientId: s.mqttClientId,
+        username: s.mqttUsername,
+        password: s.mqttPassword,
+        useSsl: s.mqttUseSsl,
+      ),
+    );
+
+    if (!_disposed) {
+      _initialLoading = false;
+      _refreshing = false;
+      _manualRefreshing = false;
+      _safeNotify();
+    }
+  }
+
+  void _handleMqttUpdate(MqttUpdate update) {
+    if (_disposed || !isMqtt) return;
+
+    _snapshot = update.snapshot;
+    _mqttAlert = update.alertMessage;
+    _error = update.error;
+    if (update.error == null) {
+      _errorDismissed = false;
+    }
+
+    final latest = update.snapshot.latest;
+    if (latest != null) {
+      _actuators = latest.actuators;
+      _actuatorsInitialized = true;
+    }
+
+    _statsReadings = update.snapshot.history;
+    _initialLoading = false;
+    _refreshing = false;
+    _manualRefreshing = false;
+    _safeNotify();
+  }
+
   Future<void> refresh({
     bool manual = false,
   }) async {
     if (_refreshing || _disposed) return;
+
+    if (isMqtt) {
+      unawaited(_loadWeather(force: manual));
+      if (manual || _mqtt?.isConnected != true) {
+        _manualRefreshing = manual;
+        await _connectMqtt();
+      }
+      return;
+    }
 
     final generation = _loadGeneration;
 
@@ -702,7 +781,16 @@ class GreenhouseState extends ChangeNotifier {
     _safeNotify();
 
     try {
-      await _repository.setActuator(id, value);
+      if (isMqtt) {
+        final ok = await _mqtt?.publishActuator(id, value) ?? false;
+        if (!ok) {
+          throw const ActuatorFailure(
+            'MQTT belum terhubung. Coba muat ulang koneksi.',
+          );
+        }
+      } else {
+        await _repository.setActuator(id, value);
+      }
     } catch (error) {
       if (_disposed) return;
 
@@ -850,6 +938,11 @@ class GreenhouseState extends ChangeNotifier {
 
     _dataSettingsKey = dataKey;
 
+    if (!settings.isMqtt) {
+      unawaited(_mqtt?.disconnect());
+      _mqttAlert = null;
+    }
+
     _repository.dispose();
 
     _repository = createRepository(
@@ -911,7 +1004,11 @@ class GreenhouseState extends ChangeNotifier {
     _safeNotify();
 
     // Load new data.
-    unawaited(refresh());
+    if (settings.isMqtt) {
+      unawaited(_connectMqtt());
+    } else {
+      unawaited(refresh());
+    }
 
     unawaited(
       refreshStatistics(force: true),
@@ -930,6 +1027,8 @@ class GreenhouseState extends ChangeNotifier {
     return '${settings.mode.name}|'
         '${settings.demoScenario.name}|'
         '${settings.normalizedApiBaseUrl}|'
+        '${settings.mqttHost}:${settings.mqttPort}${settings.mqttPath}|'
+        '${settings.mqttClientId}|${settings.mqttUseSsl}|'
         '${settings.selectedNodeId}|'
         '${settings.bmkgApiKey}';
   }
@@ -1009,6 +1108,8 @@ class GreenhouseState extends ChangeNotifier {
     _settings.removeListener(_onSettingsChanged);
 
     _repository.dispose();
+
+    unawaited(_mqtt?.dispose());
 
     super.dispose();
   }

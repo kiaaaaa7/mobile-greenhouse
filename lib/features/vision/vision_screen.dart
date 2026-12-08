@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -6,9 +5,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
-import '../../core/widgets/app_icon_button.dart';
-import '../../core/widgets/app_surface.dart';
 import '../../core/widgets/notice_banner.dart';
 import '../../core/widgets/page_title.dart';
 import '../../core/widgets/press_scale.dart';
@@ -19,10 +17,6 @@ import 'detection.dart';
 import 'vision_controller.dart';
 import 'widgets/detection_overlay.dart';
 import 'widgets/mjpeg_frame_view.dart';
-
-// ============================================================
-// VISION SCREEN
-// ============================================================
 
 class VisionScreen extends StatefulWidget {
   const VisionScreen({
@@ -43,10 +37,6 @@ class VisionScreen extends StatefulWidget {
 class _VisionScreenState extends State<VisionScreen> {
   late final VisionController _controller;
 
-  // ==========================================================
-  // INIT
-  // ==========================================================
-
   @override
   void initState() {
     super.initState();
@@ -61,10 +51,6 @@ class _VisionScreenState extends State<VisionScreen> {
       );
     }
   }
-
-  // ==========================================================
-  // UPDATE SETTINGS / ACTIVE STATE
-  // ==========================================================
 
   @override
   void didUpdateWidget(VisionScreen oldWidget) {
@@ -89,19 +75,11 @@ class _VisionScreenState extends State<VisionScreen> {
     }
   }
 
-  // ==========================================================
-  // DISPOSE
-  // ==========================================================
-
   @override
   void dispose() {
     _controller.dispose();
     super.dispose();
   }
-
-  // ==========================================================
-  // BUILD
-  // ==========================================================
 
   @override
   Widget build(BuildContext context) {
@@ -119,7 +97,7 @@ class _VisionScreenState extends State<VisionScreen> {
         final objectCount = detections.length;
 
         return RefreshIndicator(
-          color: AppColors.leaf,
+          color: AppColors.forest,
           backgroundColor: AppColors.card,
           onRefresh: _controller.retry,
           child: ListView(
@@ -131,13 +109,9 @@ class _VisionScreenState extends State<VisionScreen> {
               28,
             ),
             children: [
-              // ------------------------------------------------
-              // PAGE HEADER
-              // ------------------------------------------------
-
               PageTitle(
-                eyebrow: 'Vision Hub',
-                title: 'Kamera & deteksi',
+                eyebrow: 'KAMERA GREENHOUSE',
+                title: 'Webcam',
                 subtitle: hasStream
                     ? _endpointLabel(
                   _controller.settings.visionStreamUrl,
@@ -154,11 +128,7 @@ class _VisionScreenState extends State<VisionScreen> {
                 ),
               ),
 
-              const SizedBox(height: 17),
-
-              // ------------------------------------------------
-              // CAMERA SETUP OR LIVE VIEW
-              // ------------------------------------------------
+              const SizedBox(height: 16),
 
               if (!hasStream)
                 _SetupView(
@@ -169,11 +139,7 @@ class _VisionScreenState extends State<VisionScreen> {
                   controller: _controller,
                 ),
 
-                const SizedBox(height: 13),
-
-                // ----------------------------------------------
-                // LIVE METRICS
-                // ----------------------------------------------
+                const SizedBox(height: 12),
 
                 _VisionMetrics(
                   streamStatus: _controller.streamStatus,
@@ -183,12 +149,8 @@ class _VisionScreenState extends State<VisionScreen> {
                   pestCount: pestCount,
                 ),
 
-                // ----------------------------------------------
-                // PEST ALERT
-                // ----------------------------------------------
-
                 if (pestCount > 0) ...[
-                  const SizedBox(height: 13),
+                  const SizedBox(height: 12),
 
                   NoticeBanner(
                     title: 'Hama terdeteksi',
@@ -202,28 +164,19 @@ class _VisionScreenState extends State<VisionScreen> {
 
                 const SizedBox(height: 22),
 
-                // ----------------------------------------------
-                // CONNECTION SECTION
-                // ----------------------------------------------
-
-                const _VisionSectionHeading(
-                  eyebrow: 'NETWORK',
+                const SectionHeader(
                   title: 'Koneksi server',
-                  subtitle: 'Status stream kamera dan metadata',
+                  caption: 'Status stream kamera dan metadata',
                 ),
 
-                const SizedBox(height: 11),
+                const SizedBox(height: 10),
 
                 _ConnectionCard(
                   controller: _controller,
                   onOpenSettings: widget.onOpenSettings,
                 ),
 
-                const SizedBox(height: 23),
-
-                // ----------------------------------------------
-                // DETECTION SECTION
-                // ----------------------------------------------
+                const SizedBox(height: 22),
 
                 SectionHeader(
                   title: 'Deteksi terakhir',
@@ -234,7 +187,7 @@ class _VisionScreenState extends State<VisionScreen> {
                       : 'WebSocket metadata belum diatur',
                 ),
 
-                const SizedBox(height: 11),
+                const SizedBox(height: 10),
 
                 _DetectionsCard(
                   controller: _controller,
@@ -248,10 +201,6 @@ class _VisionScreenState extends State<VisionScreen> {
     );
   }
 }
-
-// ============================================================
-// STATUS CHIP
-// ============================================================
 
 StatusChip _statusChip(
     VisionLinkStatus status, {
@@ -290,10 +239,6 @@ StatusChip _statusChip(
   };
 }
 
-// ============================================================
-// ENDPOINT LABEL
-// ============================================================
-
 String _endpointLabel(String raw) {
   final uri = Uri.tryParse(raw.trim());
 
@@ -312,83 +257,58 @@ String _endpointLabel(String raw) {
       : '$authority${path.length > 44 ? '${path.substring(0, 44)}…' : path}';
 }
 
-// ============================================================
-// VISION SECTION HEADING
-// ============================================================
-
-class _VisionSectionHeading extends StatelessWidget {
-  const _VisionSectionHeading({
-    required this.eyebrow,
-    required this.title,
-    required this.subtitle,
+class _VisionCard extends StatelessWidget {
+  const _VisionCard({
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
   });
 
-  final String eyebrow;
-  final String title;
-  final String subtitle;
+  final Widget child;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 3,
-          height: 34,
-          decoration: BoxDecoration(
-            color: AppColors.leaf,
-            borderRadius: BorderRadius.circular(5),
-          ),
-        ),
-
-        const SizedBox(width: 10),
-
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                eyebrow,
-                style: AppType.inter(
-                  8.5,
-                  weight: 700,
-                  color: AppColors.leafDark,
-                  height: 1.1,
-                ),
-              ),
-
-              const SizedBox(height: 3),
-
-              Text(
-                title,
-                style: AppType.fraunces(
-                  18,
-                  weight: 600,
-                  color: AppColors.ink,
-                  height: 1.1,
-                ),
-              ),
-
-              const SizedBox(height: 3),
-
-              Text(
-                subtitle,
-                style: AppType.inter(
-                  10,
-                  color: AppColors.mute,
-                  height: 1.3,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+    return Container(
+      width: double.infinity,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: child,
     );
   }
 }
 
-// ============================================================
-// VISION METRICS
-// ============================================================
+class _IconTile extends StatelessWidget {
+  const _IconTile({
+    required this.icon,
+    this.color = AppColors.leafDark,
+    this.background = AppColors.leafLight,
+  });
+
+  final IconData icon;
+  final Color color;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(AppRadius.inner),
+      ),
+      child: Icon(
+        icon,
+        size: 18,
+        color: color,
+      ),
+    );
+  }
+}
 
 class _VisionMetrics extends StatelessWidget {
   const _VisionMetrics({
@@ -448,10 +368,6 @@ class _VisionMetrics extends StatelessWidget {
   }
 }
 
-// ============================================================
-// VISION METRIC CARD
-// ============================================================
-
 class _VisionMetricCard extends StatelessWidget {
   const _VisionMetricCard({
     required this.icon,
@@ -469,42 +385,31 @@ class _VisionMetricCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       constraints: const BoxConstraints(
-        minHeight: 78,
+        minHeight: 84,
       ),
       padding: const EdgeInsets.symmetric(
-        horizontal: 9,
-        vertical: 11,
+        horizontal: 12,
+        vertical: 12,
       ),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(14),
-          topRight: Radius.circular(9),
-          bottomLeft: Radius.circular(9),
-          bottomRight: Radius.circular(14),
-        ),
-        border: Border.all(
-          color: AppColors.line.withValues(alpha: 0.75),
-        ),
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: AppColors.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
             icon,
-            size: 17,
+            size: 18,
             color: color,
           ),
 
-          const SizedBox(height: 7),
+          const SizedBox(height: 8),
 
           Text(
             label,
-            style: AppType.inter(
-              8.5,
-              weight: 500,
-              color: AppColors.mute,
-            ),
+            style: AppType.caption(),
           ),
 
           const SizedBox(height: 2),
@@ -513,10 +418,11 @@ class _VisionMetricCard extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppType.inter(
-              10,
+            style: AppType.numeric(
+              13,
               weight: 700,
               color: color,
+              height: 1.25,
             ),
           ),
         ],
@@ -536,16 +442,12 @@ String _connectionLabel(VisionLinkStatus status) {
 
 Color _connectionColor(VisionLinkStatus status) {
   return switch (status) {
-    VisionLinkStatus.live => AppColors.leafDark,
+    VisionLinkStatus.live => AppColors.success,
     VisionLinkStatus.connecting => AppColors.warning,
     VisionLinkStatus.error => AppColors.danger,
     VisionLinkStatus.idle => AppColors.mute,
   };
 }
-
-// ============================================================
-// CAMERA VIEWPORT
-// ============================================================
 
 class _CameraViewport extends StatelessWidget {
   const _CameraViewport({
@@ -567,42 +469,20 @@ class _CameraViewport extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: AppColors.ink,
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(23),
-            topRight: Radius.circular(13),
-            bottomLeft: Radius.circular(13),
-            bottomRight: Radius.circular(23),
-          ),
-          border: Border.all(
-            color: AppColors.forest.withValues(alpha: 0.35),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.ink.withValues(alpha: 0.12),
-              blurRadius: 18,
-              offset: const Offset(0, 7),
-            ),
-          ],
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          border: Border.all(color: AppColors.line),
         ),
         child: AspectRatio(
           aspectRatio: 16 / 9,
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // ----------------------------------------------
-              // MJPEG FRAME
-              // ----------------------------------------------
-
               ColoredBox(
                 color: AppColors.ink,
                 child: MjpegFrameView(
                   frames: controller.frame,
                 ),
               ),
-
-              // ----------------------------------------------
-              // DETECTION OVERLAY
-              // ----------------------------------------------
 
               ValueListenableBuilder<Size?>(
                 valueListenable: controller.frameSize,
@@ -613,10 +493,6 @@ class _CameraViewport extends StatelessWidget {
                   );
                 },
               ),
-
-              // ----------------------------------------------
-              // WAITING STATE
-              // ----------------------------------------------
 
               if (status != VisionLinkStatus.error)
                 ValueListenableBuilder<Uint8List?>(
@@ -632,10 +508,6 @@ class _CameraViewport extends StatelessWidget {
                   },
                 ),
 
-              // ----------------------------------------------
-              // ERROR STATE
-              // ----------------------------------------------
-
               if (status == VisionLinkStatus.error)
                 _StreamErrorOverlay(
                   message:
@@ -644,51 +516,27 @@ class _CameraViewport extends StatelessWidget {
                   onRetry: controller.retry,
                 ),
 
-              // ----------------------------------------------
-              // CAMERA FRAME DECORATION
-              // ----------------------------------------------
-
-              IgnorePointer(
-                child: CustomPaint(
-                  painter: _CameraFramePainter(
-                    color: Colors.white.withValues(alpha: 0.42),
-                  ),
-                ),
-              ),
-
-              // ----------------------------------------------
-              // TOP STATUS
-              // ----------------------------------------------
-
               Positioned(
-                left: 11,
-                top: 11,
+                left: 10,
+                top: 10,
                 child: _CameraStatusPill(
                   status: status,
                 ),
               ),
 
-              // ----------------------------------------------
-              // FPS
-              // ----------------------------------------------
-
               if (status == VisionLinkStatus.live)
                 Positioned(
-                  right: 11,
-                  top: 11,
+                  right: 10,
+                  top: 10,
                   child: _FpsBadge(
                     fps: controller.fps,
                   ),
                 ),
 
-              // ----------------------------------------------
-              // BOTTOM CAMERA LABEL
-              // ----------------------------------------------
-
               if (status == VisionLinkStatus.live)
-                Positioned(
-                  left: 12,
-                  bottom: 11,
+                const Positioned(
+                  left: 10,
+                  bottom: 10,
                   child: _CameraFeedLabel(),
                 ),
             ],
@@ -698,76 +546,6 @@ class _CameraViewport extends StatelessWidget {
     );
   }
 }
-
-// ============================================================
-// CAMERA FRAME PAINTER
-// ============================================================
-
-class _CameraFramePainter extends CustomPainter {
-  const _CameraFramePainter({
-    required this.color,
-  });
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const length = 17.0;
-    const inset = 8.0;
-
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.4
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-    final path = Path();
-
-    // Top-left corner.
-    path
-      ..moveTo(inset, inset + length)
-      ..lineTo(inset, inset)
-      ..lineTo(inset + length, inset);
-
-    // Top-right corner.
-    path
-      ..moveTo(size.width - inset - length, inset)
-      ..lineTo(size.width - inset, inset)
-      ..lineTo(size.width - inset, inset + length);
-
-    // Bottom-left corner.
-    path
-      ..moveTo(inset, size.height - inset - length)
-      ..lineTo(inset, size.height - inset)
-      ..lineTo(inset + length, size.height - inset);
-
-    // Bottom-right corner.
-    path
-      ..moveTo(
-        size.width - inset - length,
-        size.height - inset,
-      )
-      ..lineTo(
-        size.width - inset,
-        size.height - inset,
-      )
-      ..lineTo(
-        size.width - inset,
-        size.height - inset - length,
-      );
-
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _CameraFramePainter oldDelegate) {
-    return oldDelegate.color != color;
-  }
-}
-
-// ============================================================
-// CAMERA STATUS PILL
-// ============================================================
 
 class _CameraStatusPill extends StatelessWidget {
   const _CameraStatusPill({
@@ -783,7 +561,7 @@ class _CameraStatusPill extends StatelessWidget {
     final color = isLive
         ? AppColors.lime
         : status == VisionLinkStatus.error
-        ? AppColors.danger
+        ? AppColors.dangerFill
         : Colors.white;
 
     return Container(
@@ -792,11 +570,8 @@ class _CameraStatusPill extends StatelessWidget {
         vertical: 6,
       ),
       decoration: BoxDecoration(
-        color: AppColors.ink.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(7),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.12),
-        ),
+        color: AppColors.ink.withValues(alpha: 0.78),
+        borderRadius: BorderRadius.circular(AppRadius.chip),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -816,15 +591,16 @@ class _CameraStatusPill extends StatelessWidget {
             isLive
                 ? 'LIVE'
                 : status == VisionLinkStatus.connecting
-                ? 'CONNECTING'
+                ? 'MENYAMBUNG'
                 : status == VisionLinkStatus.error
                 ? 'OFFLINE'
                 : 'IDLE',
             style: AppType.inter(
-              8,
+              10.5,
               weight: 700,
               color: Colors.white,
               height: 1.1,
+              letterSpacing: 0.4,
             ),
           ),
         ],
@@ -833,11 +609,9 @@ class _CameraStatusPill extends StatelessWidget {
   }
 }
 
-// ============================================================
-// CAMERA FEED LABEL
-// ============================================================
-
 class _CameraFeedLabel extends StatelessWidget {
+  const _CameraFeedLabel();
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -846,26 +620,27 @@ class _CameraFeedLabel extends StatelessWidget {
         vertical: 5,
       ),
       decoration: BoxDecoration(
-        color: AppColors.ink.withValues(alpha: 0.65),
-        borderRadius: BorderRadius.circular(6),
+        color: AppColors.ink.withValues(alpha: 0.78),
+        borderRadius: BorderRadius.circular(AppRadius.chip),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           const Icon(
             Icons.videocam_outlined,
-            size: 12,
+            size: 13,
             color: AppColors.lime,
           ),
 
           const SizedBox(width: 5),
 
           Text(
-            'CAMERA FEED',
+            'Feed kamera',
             style: AppType.inter(
-              8,
+              10.5,
               weight: 600,
-              color: Colors.white.withValues(alpha: 0.9),
+              color: Colors.white,
+              height: 1.2,
             ),
           ),
         ],
@@ -873,10 +648,6 @@ class _CameraFeedLabel extends StatelessWidget {
     );
   }
 }
-
-// ============================================================
-// FPS BADGE
-// ============================================================
 
 class _FpsBadge extends StatelessWidget {
   const _FpsBadge({
@@ -896,16 +667,13 @@ class _FpsBadge extends StatelessWidget {
             vertical: 5,
           ),
           decoration: BoxDecoration(
-            color: AppColors.ink.withValues(alpha: 0.68),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.10),
-            ),
+            color: AppColors.ink.withValues(alpha: 0.78),
+            borderRadius: BorderRadius.circular(AppRadius.chip),
           ),
           child: Text(
             '$value FPS',
             style: AppType.numeric(
-              10,
+              10.5,
               weight: 600,
               color: Colors.white,
               height: 1.2,
@@ -916,10 +684,6 @@ class _FpsBadge extends StatelessWidget {
     );
   }
 }
-
-// ============================================================
-// WAITING OVERLAY
-// ============================================================
 
 class _WaitingOverlay extends StatelessWidget {
   const _WaitingOverlay({
@@ -948,29 +712,29 @@ class _WaitingOverlay extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (isConnecting)
-                SizedBox.square(
-                  dimension: 21,
+                const SizedBox.square(
+                  dimension: 22,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AppColors.leafLight.withValues(alpha: 0.95),
+                    color: AppColors.leafLight,
                   ),
                 )
               else
                 Icon(
                   Icons.videocam_outlined,
-                  size: 25,
-                  color: Colors.white.withValues(alpha: 0.78),
+                  size: 26,
+                  color: Colors.white.withValues(alpha: 0.8),
                 ),
 
-              const SizedBox(height: 11),
+              const SizedBox(height: 10),
 
               Text(
                 message,
                 textAlign: TextAlign.center,
                 style: AppType.inter(
-                  11,
+                  12,
                   weight: 500,
-                  color: Colors.white.withValues(alpha: 0.88),
+                  color: Colors.white.withValues(alpha: 0.9),
                   height: 1.45,
                 ),
               ),
@@ -981,10 +745,6 @@ class _WaitingOverlay extends StatelessWidget {
     );
   }
 }
-
-// ============================================================
-// STREAM ERROR OVERLAY
-// ============================================================
 
 class _StreamErrorOverlay extends StatelessWidget {
   const _StreamErrorOverlay({
@@ -998,7 +758,7 @@ class _StreamErrorOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: AppColors.ink.withValues(alpha: 0.86),
+      color: AppColors.ink.withValues(alpha: 0.88),
       child: Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 22),
@@ -1006,15 +766,15 @@ class _StreamErrorOverlay extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 43,
-                height: 43,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: AppColors.danger.withValues(alpha: 0.14),
-                  shape: BoxShape.circle,
+                  color: AppColors.danger.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(AppRadius.inner),
                 ),
                 child: const Icon(
                   Icons.videocam_off_outlined,
-                  size: 22,
+                  size: 20,
                   color: Colors.white,
                 ),
               ),
@@ -1024,36 +784,42 @@ class _StreamErrorOverlay extends StatelessWidget {
               Text(
                 'Koneksi kamera terputus',
                 style: AppType.inter(
-                  12,
+                  13,
                   weight: 700,
                   color: Colors.white,
                 ),
               ),
 
-              const SizedBox(height: 5),
+              const SizedBox(height: 4),
 
               Text(
                 message,
                 textAlign: TextAlign.center,
-                maxLines: 3,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppType.inter(
-                  10,
-                  color: Colors.white.withValues(alpha: 0.72),
+                  11.5,
+                  color: Colors.white.withValues(alpha: 0.78),
                   height: 1.4,
                 ),
               ),
 
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
 
               FilledButton.icon(
                 onPressed: () => unawaited(onRetry()),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.leaf,
+                  backgroundColor: AppColors.forest,
                   foregroundColor: Colors.white,
-                  minimumSize: const Size(105, 38),
+                  minimumSize: const Size(112, 44),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 13,
+                    horizontal: 14,
+                  ),
+                  side: BorderSide(
+                    color: Colors.white.withValues(alpha: 0.24),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.control),
                   ),
                 ),
                 icon: const Icon(
@@ -1070,10 +836,6 @@ class _StreamErrorOverlay extends StatelessWidget {
   }
 }
 
-// ============================================================
-// CONNECTION CARD
-// ============================================================
-
 class _ConnectionCard extends StatelessWidget {
   const _ConnectionCard({
     required this.controller,
@@ -1089,59 +851,47 @@ class _ConnectionCard extends StatelessWidget {
         controller.streamError != null ||
             controller.detectionError != null;
 
-    return AppSurface(
+    return _VisionCard(
       padding: const EdgeInsets.fromLTRB(
-        14,
-        14,
-        14,
-        11,
+        16,
+        16,
+        16,
+        10,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: AppColors.leafLight,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.router_outlined,
-                  color: AppColors.leafDark,
-                  size: 17,
-                ),
+              const _IconTile(
+                icon: Icons.router_outlined,
               ),
 
-              const SizedBox(width: 9),
+              const SizedBox(width: 10),
 
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Server connection',
-                      style: AppType.inter(
-                        13,
-                        weight: 700,
-                        color: AppColors.ink,
+                      'Endpoint server',
+                      style: AppType.heading(
+                        14,
+                        weight: 650,
                       ),
                     ),
 
                     const SizedBox(height: 2),
 
                     Text(
-                      'Endpoint komunikasi kamera',
-                      style: AppType.inter(
-                        9.5,
-                        color: AppColors.mute,
-                      ),
+                      'Alamat stream dan metadata kamera',
+                      style: AppType.caption(),
                     ),
                   ],
                 ),
               ),
+
+              const SizedBox(width: 8),
 
               _ConnectionIndicator(
                 connected: controller.streamStatus ==
@@ -1150,7 +900,7 @@ class _ConnectionCard extends StatelessWidget {
             ],
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
 
           _LinkRow(
             icon: Icons.videocam_outlined,
@@ -1166,7 +916,7 @@ class _ConnectionCard extends StatelessWidget {
           ),
 
           const Padding(
-            padding: EdgeInsets.symmetric(vertical: 11),
+            padding: EdgeInsets.symmetric(vertical: 12),
             child: Divider(
               height: 1,
               color: AppColors.line,
@@ -1195,34 +945,30 @@ class _ConnectionCard extends StatelessWidget {
           ),
 
           if (!controller.hasMetadata) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
 
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: AppColors.page,
-                borderRadius: BorderRadius.circular(9),
+                color: AppColors.cream,
+                borderRadius: BorderRadius.circular(AppRadius.inner),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Icon(
                     Icons.info_outline_rounded,
-                    size: 14,
+                    size: 15,
                     color: AppColors.mute,
                   ),
 
-                  const SizedBox(width: 7),
+                  const SizedBox(width: 8),
 
                   Expanded(
                     child: Text(
                       'Tanpa metadata, video tetap dapat tampil '
                           'tanpa kotak dan label deteksi.',
-                      style: AppType.inter(
-                        9.5,
-                        color: AppColors.mute,
-                        height: 1.4,
-                      ),
+                      style: AppType.caption(),
                     ),
                   ),
                 ],
@@ -1239,7 +985,11 @@ class _ConnectionCard extends StatelessWidget {
                 onPressed: () => unawaited(controller.retry()),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.forest,
-                  minimumSize: const Size(0, 42),
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(0, 44),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.control),
+                  ),
                 ),
                 icon: const Icon(
                   Icons.refresh_rounded,
@@ -1250,7 +1000,7 @@ class _ConnectionCard extends StatelessWidget {
             ),
           ],
 
-          const SizedBox(height: 7),
+          const SizedBox(height: 4),
 
           Align(
             alignment: Alignment.centerLeft,
@@ -1258,11 +1008,12 @@ class _ConnectionCard extends StatelessWidget {
               onPressed: onOpenSettings,
               icon: const Icon(
                 Icons.tune_rounded,
-                size: 15,
+                size: 16,
               ),
               label: const Text('Ubah URL kamera'),
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.leafDark,
+                minimumSize: const Size(0, 44),
               ),
             ),
           ),
@@ -1271,10 +1022,6 @@ class _ConnectionCard extends StatelessWidget {
     );
   }
 }
-
-// ============================================================
-// CONNECTION INDICATOR
-// ============================================================
 
 class _ConnectionIndicator extends StatelessWidget {
   const _ConnectionIndicator({
@@ -1289,27 +1036,12 @@ class _ConnectionIndicator extends StatelessWidget {
       width: 9,
       height: 9,
       decoration: BoxDecoration(
-        color: connected
-            ? AppColors.leaf
-            : AppColors.mute.withValues(alpha: 0.35),
+        color: connected ? AppColors.success : AppColors.subtle,
         shape: BoxShape.circle,
-        boxShadow: connected
-            ? [
-          BoxShadow(
-            color: AppColors.leaf.withValues(alpha: 0.28),
-            blurRadius: 8,
-            spreadRadius: 2,
-          ),
-        ]
-            : null,
       ),
     );
   }
 }
-
-// ============================================================
-// LINK ROW
-// ============================================================
 
 class _LinkRow extends StatelessWidget {
   const _LinkRow({
@@ -1331,21 +1063,13 @@ class _LinkRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 31,
-          height: 31,
-          decoration: BoxDecoration(
-            color: AppColors.page,
-            borderRadius: BorderRadius.circular(9),
-          ),
-          child: Icon(
-            icon,
-            size: 16,
-            color: AppColors.leafDark,
-          ),
+        _IconTile(
+          icon: icon,
+          color: AppColors.mute,
+          background: AppColors.cream,
         ),
 
-        const SizedBox(width: 9),
+        const SizedBox(width: 10),
 
         Expanded(
           child: Column(
@@ -1354,35 +1078,30 @@ class _LinkRow extends StatelessWidget {
               Text(
                 title,
                 style: AppType.inter(
-                  11.5,
+                  13,
                   weight: 650,
-                  color: AppColors.ink,
                   height: 1.3,
                 ),
               ),
 
-              const SizedBox(height: 3),
+              const SizedBox(height: 2),
 
               Text(
                 detail,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: AppType.inter(
-                  9.5,
-                  color: AppColors.mute,
-                  height: 1.35,
-                ),
+                style: AppType.caption(),
               ),
 
               if (error != null) ...[
-                const SizedBox(height: 5),
+                const SizedBox(height: 4),
 
                 Text(
                   error!,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.inter(
-                    9.5,
+                    11.5,
                     color: AppColors.danger,
                     height: 1.4,
                   ),
@@ -1402,10 +1121,6 @@ class _LinkRow extends StatelessWidget {
     );
   }
 }
-
-// ============================================================
-// DETECTIONS CARD
-// ============================================================
 
 class _DetectionsCard extends StatelessWidget {
   const _DetectionsCard({
@@ -1433,20 +1148,11 @@ class _DetectionsCard extends StatelessWidget {
         .where((detection) => detection.isPest)
         .length;
 
-    return AppSurface(
-      padding: const EdgeInsets.fromLTRB(
-        14,
-        14,
-        14,
-        13,
-      ),
+    return _VisionCard(
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ----------------------------------------------
-          // DETECTION OVERVIEW
-          // ----------------------------------------------
-
           if (controller.hasMetadata) ...[
             Row(
               children: [
@@ -1463,7 +1169,7 @@ class _DetectionsCard extends StatelessWidget {
                   color: AppColors.line,
                 ),
 
-                const SizedBox(width: 13),
+                const SizedBox(width: 14),
 
                 Expanded(
                   child: _DetectionOverviewValue(
@@ -1479,27 +1185,18 @@ class _DetectionsCard extends StatelessWidget {
 
             const SizedBox(height: 14),
 
-            Divider(
+            const Divider(
               height: 1,
-              color: AppColors.line.withValues(alpha: 0.8),
+              color: AppColors.line,
             ),
 
-            const SizedBox(height: 13),
+            const SizedBox(height: 14),
           ],
-
-          // ----------------------------------------------
-          // METADATA NOT CONFIGURED
-          // ----------------------------------------------
 
           if (!controller.hasMetadata)
             _MetadataMissing(
               onOpenSettings: onOpenSettings,
             )
-
-          // ----------------------------------------------
-          // METADATA ERROR
-          // ----------------------------------------------
-
           else if (controller.detectionStatus ==
               VisionLinkStatus.error)
             _MetadataError(
@@ -1507,22 +1204,12 @@ class _DetectionsCard extends StatelessWidget {
               controller.detectionError ??
                   'Koneksi metadata terputus dari server.',
             )
-
-          // ----------------------------------------------
-          // EMPTY DETECTION
-          // ----------------------------------------------
-
           else if (detections.isEmpty)
               _NoDetections(
                 waiting: controller.lastMetadataAt == null,
                 connecting: controller.detectionStatus ==
                     VisionLinkStatus.connecting,
               )
-
-            // ----------------------------------------------
-            // DETECTION LIST
-            // ----------------------------------------------
-
             else
               Column(
                 children: [
@@ -1531,12 +1218,11 @@ class _DetectionsCard extends StatelessWidget {
                   index++) ...[
                     _DetectionRow(
                       detection: visible[index],
-                      index: index,
                     ),
 
                     if (index != visible.length - 1)
                       const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 11),
+                        padding: EdgeInsets.symmetric(vertical: 12),
                         child: Divider(
                           height: 1,
                           color: AppColors.line,
@@ -1546,43 +1232,32 @@ class _DetectionsCard extends StatelessWidget {
                 ],
               ),
 
-          // ----------------------------------------------
-          // REMAINING OBJECTS
-          // ----------------------------------------------
-
           if (remaining > 0) ...[
-            const SizedBox(height: 11),
+            const SizedBox(height: 12),
 
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(9),
+              padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: AppColors.page,
-                borderRadius: BorderRadius.circular(8),
+                color: AppColors.cream,
+                borderRadius: BorderRadius.circular(AppRadius.inner),
               ),
               child: Text(
                 '+$remaining objek lain tetap digambar pada video.',
-                style: AppType.inter(
-                  9.5,
-                  color: AppColors.mute,
-                ),
+                style: AppType.caption(),
               ),
             ),
           ],
 
-          // ----------------------------------------------
-          // SOURCE INFORMATION
-          // ----------------------------------------------
-
           if (controller.hasMetadata) ...[
-            const SizedBox(height: 13),
+            const SizedBox(height: 14),
 
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Icon(
                   Icons.info_outline_rounded,
-                  size: 13,
+                  size: 14,
                   color: AppColors.mute,
                 ),
 
@@ -1592,11 +1267,7 @@ class _DetectionsCard extends StatelessWidget {
                   child: Text(
                     'Kotak dan label berasal dari metadata server. '
                         'Aplikasi tidak menjalankan model deteksi sendiri.',
-                    style: AppType.inter(
-                      9,
-                      color: AppColors.mute,
-                      height: 1.45,
-                    ),
+                    style: AppType.caption(),
                   ),
                 ),
               ],
@@ -1607,10 +1278,6 @@ class _DetectionsCard extends StatelessWidget {
     );
   }
 }
-
-// ============================================================
-// DETECTION OVERVIEW VALUE
-// ============================================================
 
 class _DetectionOverviewValue extends StatelessWidget {
   const _DetectionOverviewValue({
@@ -1630,8 +1297,8 @@ class _DetectionOverviewValue extends StatelessWidget {
         Text(
           value,
           style: AppType.numeric(
-            20,
-            weight: 700,
+            22,
+            weight: 750,
             color: color ?? AppColors.ink,
           ),
         ),
@@ -1641,11 +1308,7 @@ class _DetectionOverviewValue extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: AppType.inter(
-              9.5,
-              weight: 500,
-              color: AppColors.mute,
-            ),
+            style: AppType.caption(),
           ),
         ),
       ],
@@ -1653,18 +1316,12 @@ class _DetectionOverviewValue extends StatelessWidget {
   }
 }
 
-// ============================================================
-// DETECTION ROW
-// ============================================================
-
 class _DetectionRow extends StatelessWidget {
   const _DetectionRow({
     required this.detection,
-    required this.index,
   });
 
   final Detection detection;
-  final int index;
 
   @override
   Widget build(BuildContext context) {
@@ -1672,11 +1329,10 @@ class _DetectionRow extends StatelessWidget {
 
     return Row(
       children: [
-        AppIconTile(
+        _IconTile(
           icon: pest
               ? Icons.bug_report_outlined
               : Icons.crop_free_rounded,
-          size: 31,
           color: pest
               ? AppColors.danger
               : AppColors.leafDark,
@@ -1696,24 +1352,21 @@ class _DetectionRow extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppType.inter(
-                  11.5,
+                  13,
                   weight: 650,
-                  color: AppColors.ink,
                   height: 1.25,
                 ),
               ),
 
-              const SizedBox(height: 3),
+              const SizedBox(height: 2),
 
               Text(
                 pest
                     ? 'Ditandai sebagai hama'
                     : 'Objek terdeteksi',
-                style: AppType.inter(
-                  9,
-                  color: AppColors.mute,
-                  height: 1.25,
-                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppType.caption(),
               ),
             ],
           ),
@@ -1727,21 +1380,16 @@ class _DetectionRow extends StatelessWidget {
             Text(
               detection.confidence.toStringAsFixed(2),
               style: AppType.numeric(
-                11.5,
+                13,
                 weight: 700,
-                color: AppColors.ink,
               ),
             ),
 
             const SizedBox(height: 2),
 
             Text(
-              'CONFIDENCE',
-              style: AppType.inter(
-                7,
-                weight: 600,
-                color: AppColors.mute,
-              ),
+              'Keyakinan',
+              style: AppType.caption(size: 11),
             ),
           ],
         ),
@@ -1760,10 +1408,6 @@ class _DetectionRow extends StatelessWidget {
   }
 }
 
-// ============================================================
-// METADATA MISSING
-// ============================================================
-
 class _MetadataMissing extends StatelessWidget {
   const _MetadataMissing({
     required this.onOpenSettings,
@@ -1776,9 +1420,8 @@ class _MetadataMissing extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const AppIconTile(
+        const _IconTile(
           icon: Icons.hub_outlined,
-          size: 31,
           color: AppColors.info,
           background: AppColors.infoSoft,
         ),
@@ -1791,10 +1434,9 @@ class _MetadataMissing extends StatelessWidget {
             children: [
               Text(
                 'Metadata belum diatur',
-                style: AppType.inter(
-                  11.5,
+                style: AppType.heading(
+                  14,
                   weight: 650,
-                  color: AppColors.ink,
                 ),
               ),
 
@@ -1804,21 +1446,20 @@ class _MetadataMissing extends StatelessWidget {
                 'Video dapat diputar tanpa metadata. '
                     'Tambahkan URL WebSocket untuk menerima '
                     'kotak dan label deteksi.',
-                style: AppType.inter(
-                  10,
+                style: AppType.body(
+                  size: 12.5,
                   color: AppColors.mute,
-                  height: 1.45,
                 ),
               ),
 
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
 
               PressScale(
                 onTap: onOpenSettings,
                 haptic: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 5,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: 44,
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1826,7 +1467,7 @@ class _MetadataMissing extends StatelessWidget {
                       Text(
                         'Atur URL metadata',
                         style: AppType.inter(
-                          10.5,
+                          12.5,
                           weight: 700,
                           color: AppColors.leafDark,
                         ),
@@ -1836,7 +1477,7 @@ class _MetadataMissing extends StatelessWidget {
 
                       const Icon(
                         Icons.arrow_forward_rounded,
-                        size: 13,
+                        size: 14,
                         color: AppColors.leafDark,
                       ),
                     ],
@@ -1851,10 +1492,6 @@ class _MetadataMissing extends StatelessWidget {
   }
 }
 
-// ============================================================
-// METADATA ERROR
-// ============================================================
-
 class _MetadataError extends StatelessWidget {
   const _MetadataError({
     required this.message,
@@ -1865,17 +1502,17 @@ class _MetadataError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(11),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.dangerSoft,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.inner),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Icon(
             Icons.link_off_rounded,
-            size: 17,
+            size: 18,
             color: AppColors.danger,
           ),
 
@@ -1885,8 +1522,8 @@ class _MetadataError extends StatelessWidget {
             child: Text(
               message,
               style: AppType.inter(
-                10.5,
-                color: AppColors.danger,
+                12.5,
+                color: AppColors.ink,
                 height: 1.45,
               ),
             ),
@@ -1896,10 +1533,6 @@ class _MetadataError extends StatelessWidget {
     );
   }
 }
-
-// ============================================================
-// NO DETECTIONS
-// ============================================================
 
 class _NoDetections extends StatelessWidget {
   const _NoDetections({
@@ -1925,27 +1558,19 @@ class _NoDetections extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 13,
-        vertical: 15,
-      ),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.page,
-        borderRadius: BorderRadius.circular(11),
-        border: Border.all(
-          color: AppColors.line.withValues(alpha: 0.7),
-        ),
+        borderRadius: BorderRadius.circular(AppRadius.inner),
+        border: Border.all(color: AppColors.line),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AppIconTile(
+          _IconTile(
             icon: waiting
                 ? Icons.hourglass_empty_rounded
                 : Icons.search_off_rounded,
-            size: 31,
-            color: AppColors.leafDark,
-            background: AppColors.leafLight,
           ),
 
           const SizedBox(width: 10),
@@ -1956,10 +1581,9 @@ class _NoDetections extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: AppType.inter(
-                    11.5,
+                  style: AppType.heading(
+                    14,
                     weight: 650,
-                    color: AppColors.ink,
                   ),
                 ),
 
@@ -1967,10 +1591,9 @@ class _NoDetections extends StatelessWidget {
 
                 Text(
                   message,
-                  style: AppType.inter(
-                    10,
+                  style: AppType.body(
+                    size: 12.5,
                     color: AppColors.mute,
-                    height: 1.45,
                   ),
                 ),
               ],
@@ -1981,10 +1604,6 @@ class _NoDetections extends StatelessWidget {
     );
   }
 }
-
-// ============================================================
-// SETUP VIEW
-// ============================================================
 
 class _SetupView extends StatelessWidget {
   const _SetupView({
@@ -1998,136 +1617,70 @@ class _SetupView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // ----------------------------------------------------
-        // EMPTY CAMERA VIEW
-        // ----------------------------------------------------
-
         Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: AppColors.ink,
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(23),
-              topRight: Radius.circular(13),
-              bottomLeft: Radius.circular(13),
-              bottomRight: Radius.circular(23),
-            ),
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            border: Border.all(color: AppColors.line),
           ),
           child: AspectRatio(
             aspectRatio: 16 / 9,
-            child: Stack(
-              children: [
-                Positioned(
-                  right: -34,
-                  top: -46,
-                  child: Container(
-                    width: 142,
-                    height: 142,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
                     decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.06),
-                        width: 22,
-                      ),
+                      color: Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(AppRadius.inner),
+                    ),
+                    child: Icon(
+                      Icons.videocam_off_outlined,
+                      size: 24,
+                      color: Colors.white.withValues(alpha: 0.8),
                     ),
                   ),
-                ),
 
-                Positioned(
-                  left: -50,
-                  bottom: -86,
-                  child: Container(
-                    width: 174,
-                    height: 174,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.leaf.withValues(alpha: 0.12),
+                  const SizedBox(height: 10),
+
+                  Text(
+                    'Belum ada stream',
+                    style: AppType.inter(
+                      13,
+                      weight: 650,
+                      color: Colors.white.withValues(alpha: 0.92),
                     ),
                   ),
-                ),
 
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _CameraFramePainter(
-                      color: Colors.white.withValues(alpha: 0.28),
+                  const SizedBox(height: 3),
+
+                  Text(
+                    'Aplikasi tidak menyediakan video contoh',
+                    textAlign: TextAlign.center,
+                    style: AppType.inter(
+                      11.5,
+                      color: Colors.white.withValues(alpha: 0.72),
                     ),
                   ),
-                ),
-
-                Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 49,
-                        height: 49,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.12),
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.videocam_off_outlined,
-                          size: 25,
-                          color: Colors.white.withValues(alpha: 0.78),
-                        ),
-                      ),
-
-                      const SizedBox(height: 10),
-
-                      Text(
-                        'Belum ada stream',
-                        style: AppType.inter(
-                          12,
-                          weight: 650,
-                          color: Colors.white.withValues(alpha: 0.90),
-                        ),
-                      ),
-
-                      const SizedBox(height: 3),
-
-                      Text(
-                        'Aplikasi tidak menyediakan video contoh',
-                        style: AppType.inter(
-                          9.5,
-                          color: Colors.white.withValues(alpha: 0.55),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
 
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
 
-        // ----------------------------------------------------
-        // SETUP INSTRUCTIONS
-        // ----------------------------------------------------
-
-        AppSurface(
-          padding: const EdgeInsets.all(16),
+        _VisionCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 35,
-                    height: 35,
-                    decoration: BoxDecoration(
-                      color: AppColors.leafLight,
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                    child: const Icon(
-                      Icons.center_focus_strong_rounded,
-                      color: AppColors.leafDark,
-                      size: 19,
-                    ),
+                  const _IconTile(
+                    icon: Icons.center_focus_strong_rounded,
                   ),
 
                   const SizedBox(width: 10),
@@ -2135,30 +1688,28 @@ class _SetupView extends StatelessWidget {
                   Expanded(
                     child: Text(
                       'Hubungkan kamera greenhouse',
-                      style: AppType.fraunces(
-                        20,
-                        weight: 600,
-                        color: AppColors.ink,
+                      style: AppType.heading(
+                        16,
+                        weight: 650,
                       ),
                     ),
                   ),
                 ],
               ),
 
-              const SizedBox(height: 9),
+              const SizedBox(height: 10),
 
               Text(
                 'Masukkan alamat server kamera MJPEG milik Anda. '
                     'URL WebSocket opsional untuk menerima kotak '
                     'deteksi hama atau daun.',
-                style: AppType.inter(
-                  10.5,
+                style: AppType.body(
+                  size: 12.5,
                   color: AppColors.mute,
-                  height: 1.5,
                 ),
               ),
 
-              const SizedBox(height: 15),
+              const SizedBox(height: 14),
 
               SizedBox(
                 width: double.infinity,
@@ -2167,9 +1718,9 @@ class _SetupView extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.forest,
                     foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 45),
+                    minimumSize: const Size(0, 46),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(11),
+                      borderRadius: BorderRadius.circular(AppRadius.control),
                     ),
                   ),
                   icon: const Icon(
@@ -2185,38 +1736,23 @@ class _SetupView extends StatelessWidget {
               Text(
                 'Aplikasi tidak memutar feed contoh dan tidak '
                     'membuat deteksi palsu.',
-                style: AppType.inter(
-                  9.5,
-                  color: AppColors.mute,
-                  height: 1.4,
-                ),
+                style: AppType.caption(),
               ),
             ],
           ),
         ),
 
-        const SizedBox(height: 13),
+        const SizedBox(height: 12),
 
-        // ----------------------------------------------------
-        // REQUIREMENTS
-        // ----------------------------------------------------
-
-        AppSurface(
-          padding: const EdgeInsets.fromLTRB(
-            15,
-            14,
-            15,
-            15,
-          ),
+        _VisionCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'Yang perlu disiapkan',
-                style: AppType.inter(
-                  12,
-                  weight: 700,
-                  color: AppColors.ink,
+                style: AppType.heading(
+                  14,
+                  weight: 650,
                 ),
               ),
 
@@ -2229,7 +1765,7 @@ class _SetupView extends StatelessWidget {
                     'biasanya di endpoint /video_feed.',
               ),
 
-              const SizedBox(height: 11),
+              const SizedBox(height: 12),
 
               const _Requirement(
                 index: '2',
@@ -2238,7 +1774,7 @@ class _SetupView extends StatelessWidget {
                     'Boleh dikosongkan bila hanya ingin melihat video.',
               ),
 
-              const SizedBox(height: 11),
+              const SizedBox(height: 12),
 
               const _Requirement(
                 index: '3',
@@ -2253,10 +1789,6 @@ class _SetupView extends StatelessWidget {
     );
   }
 }
-
-// ============================================================
-// REQUIREMENT ITEM
-// ============================================================
 
 class _Requirement extends StatelessWidget {
   const _Requirement({
@@ -2282,8 +1814,8 @@ class _Requirement extends StatelessWidget {
           ),
           child: Text(
             index,
-            style: AppType.inter(
-              9.5,
+            style: AppType.numeric(
+              11.5,
               weight: 700,
               color: AppColors.leafDark,
               height: 1.2,
@@ -2291,15 +1823,14 @@ class _Requirement extends StatelessWidget {
           ),
         ),
 
-        const SizedBox(width: 9),
+        const SizedBox(width: 10),
 
         Expanded(
           child: Text(
             text,
-            style: AppType.inter(
-              10,
+            style: AppType.body(
+              size: 12.5,
               color: AppColors.mute,
-              height: 1.5,
             ),
           ),
         ),

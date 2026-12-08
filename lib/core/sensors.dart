@@ -12,6 +12,7 @@ enum SensorKind {
   tds,
   turbidity,
   lux,
+  waterLevel,
 }
 
 // ============================================================
@@ -32,6 +33,7 @@ class SensorSpec {
   const SensorSpec({
     required this.kind,
     required this.label,
+    required this.subtitle,
     required this.unit,
     required this.icon,
     required this.normalMin,
@@ -46,6 +48,8 @@ class SensorSpec {
   final SensorKind kind;
 
   final String label;
+
+  final String subtitle;
 
   final String unit;
 
@@ -80,11 +84,12 @@ abstract final class Sensors {
 
   static const SensorSpec temperature = SensorSpec(
     kind: SensorKind.temperature,
-    label: 'Suhu udara',
+    label: 'Suhu DHT22 1',
+    subtitle: 'DHT22 · Sensor 1',
     unit: '°C',
     icon: Icons.thermostat_rounded,
-    normalMin: 18,
-    normalMax: 32,
+    normalMin: 22,
+    normalMax: 30,
     scaleMin: 0,
     scaleMax: 50,
     decimals: 1,
@@ -97,10 +102,11 @@ abstract final class Sensors {
 
   static const SensorSpec humidity = SensorSpec(
     kind: SensorKind.humidity,
-    label: 'Kelembapan',
+    label: 'Kelembapan DHT22 1',
+    subtitle: 'DHT22 · Sensor 1',
     unit: '%',
     icon: Icons.water_drop_outlined,
-    normalMin: 50,
+    normalMin: 60,
     normalMax: 80,
     scaleMin: 0,
     scaleMax: 100,
@@ -115,7 +121,8 @@ abstract final class Sensors {
 
   static const SensorSpec ph = SensorSpec(
     kind: SensorKind.ph,
-    label: 'pH air',
+    label: 'pH Air',
+    subtitle: 'Sensor pH',
     unit: 'pH',
     icon: Icons.science_outlined,
     normalMin: 5.5,
@@ -132,7 +139,8 @@ abstract final class Sensors {
 
   static const SensorSpec tds = SensorSpec(
     kind: SensorKind.tds,
-    label: 'TDS',
+    label: 'Nutrisi Air',
+    subtitle: 'Sensor TDS',
     unit: 'ppm',
     icon: Icons.grain_rounded,
     normalMin: 500,
@@ -151,6 +159,7 @@ abstract final class Sensors {
   static const SensorSpec turbidity = SensorSpec(
     kind: SensorKind.turbidity,
     label: 'Kekeruhan',
+    subtitle: 'Sensor Turbidity',
     unit: 'NTU',
     icon: Icons.blur_on_rounded,
     normalMin: 0,
@@ -167,7 +176,8 @@ abstract final class Sensors {
 
   static const SensorSpec lux = SensorSpec(
     kind: SensorKind.lux,
-    label: 'Intensitas cahaya',
+    label: 'Intensitas Cahaya',
+    subtitle: 'Sensor BH1750',
     unit: 'lux',
     icon: Icons.light_mode_rounded,
 
@@ -192,6 +202,24 @@ abstract final class Sensors {
   );
 
   // ----------------------------------------------------------
+  // WATER LEVEL
+  // ----------------------------------------------------------
+
+  static const SensorSpec waterLevel = SensorSpec(
+    kind: SensorKind.waterLevel,
+    label: 'Level Tangki',
+    subtitle: 'Sensor Ultrasonik',
+    unit: '%',
+    icon: Icons.speed_rounded, // similar to speed icon
+    normalMin: 40,
+    normalMax: 100,
+    scaleMin: 0,
+    scaleMax: 100,
+    decimals: 0,
+    description: 'Level air pada tangki nutrisi.',
+  );
+
+  // ----------------------------------------------------------
   // ALL SENSORS
   // ----------------------------------------------------------
 
@@ -202,6 +230,7 @@ abstract final class Sensors {
     tds,
     turbidity,
     lux,
+    waterLevel,
   ];
 
   // ----------------------------------------------------------
@@ -216,6 +245,7 @@ abstract final class Sensors {
       SensorKind.tds => tds,
       SensorKind.turbidity => turbidity,
       SensorKind.lux => lux,
+      SensorKind.waterLevel => waterLevel,
     };
   }
 }

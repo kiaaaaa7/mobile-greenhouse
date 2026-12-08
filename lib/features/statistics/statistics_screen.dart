@@ -691,31 +691,26 @@ class _StatsContent extends StatelessWidget {
           ),
         ),
 
-        // ----------------------------------------------------
-        // FOUR DHT22 SELECTOR
-        // ----------------------------------------------------
-
         if (isDhtMetric) ...[
-          const SizedBox(height: 17),
+          const SizedBox(height: 16),
 
           _SelectorHeading(
             title: 'Sumber sensor DHT22',
-            trailing: '4 sensor',
+            trailing: '${availableDhtIds.length} sensor',
           ),
 
-          const SizedBox(height: 9),
+          const SizedBox(height: 8),
 
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
                 for (var index = 0;
-                index < availableDhtIds.length;
-                index++) ...[
+                    index < availableDhtIds.length;
+                    index++) ...[
                   _MetricPill(
                     label: availableDhtIds[index],
-                    selected:
-                    availableDhtIds[index] == effectiveDhtId,
+                    selected: availableDhtIds[index] == effectiveDhtId,
                     onTap: () {
                       onDhtChanged(availableDhtIds[index]);
                     },

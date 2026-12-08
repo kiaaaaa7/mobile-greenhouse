@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 enum DataSourceMode {
   demo,
+  mqtt,
   api,
 }
 
@@ -36,6 +37,13 @@ class AppSettings {
     this.mode = DataSourceMode.demo,
     this.demoScenario = DemoScenario.healthy,
     this.apiBaseUrl = '',
+    this.mqttHost = 'broker.hivemq.com',
+    this.mqttPort = 8884,
+    this.mqttPath = '/mqtt',
+    this.mqttClientId = 'ghmonitor-test-001',
+    this.mqttUsername = '',
+    this.mqttPassword = '',
+    this.mqttUseSsl = true,
     this.visionStreamUrl = '',
     this.visionSocketUrl = '',
     this.selectedNodeId = 'ESP_01',
@@ -62,6 +70,13 @@ class AppSettings {
   final DemoScenario demoScenario;
 
   final String apiBaseUrl;
+  final String mqttHost;
+  final int mqttPort;
+  final String mqttPath;
+  final String mqttClientId;
+  final String mqttUsername;
+  final String mqttPassword;
+  final bool mqttUseSsl;
   final String visionStreamUrl;
   final String visionSocketUrl;
 
@@ -107,6 +122,8 @@ class AppSettings {
 
   bool get isDemo => mode == DataSourceMode.demo;
 
+  bool get isMqtt => mode == DataSourceMode.mqtt;
+
   // ----------------------------------------------------------
   // INTERVAL LABEL
   // ----------------------------------------------------------
@@ -139,6 +156,13 @@ class AppSettings {
     DataSourceMode? mode,
     DemoScenario? demoScenario,
     String? apiBaseUrl,
+    String? mqttHost,
+    int? mqttPort,
+    String? mqttPath,
+    String? mqttClientId,
+    String? mqttUsername,
+    String? mqttPassword,
+    bool? mqttUseSsl,
     String? visionStreamUrl,
     String? visionSocketUrl,
     String? selectedNodeId,
@@ -149,67 +173,63 @@ class AppSettings {
       mode: mode ?? this.mode,
       demoScenario: demoScenario ?? this.demoScenario,
       apiBaseUrl: apiBaseUrl ?? this.apiBaseUrl,
-      visionStreamUrl:
-      visionStreamUrl ?? this.visionStreamUrl,
-      visionSocketUrl:
-      visionSocketUrl ?? this.visionSocketUrl,
-      selectedNodeId:
-      selectedNodeId ?? this.selectedNodeId,
+      mqttHost: mqttHost ?? this.mqttHost,
+      mqttPort: mqttPort ?? this.mqttPort,
+      mqttPath: mqttPath ?? this.mqttPath,
+      mqttClientId: mqttClientId ?? this.mqttClientId,
+      mqttUsername: mqttUsername ?? this.mqttUsername,
+      mqttPassword: mqttPassword ?? this.mqttPassword,
+      mqttUseSsl: mqttUseSsl ?? this.mqttUseSsl,
+      visionStreamUrl: visionStreamUrl ?? this.visionStreamUrl,
+      visionSocketUrl: visionSocketUrl ?? this.visionSocketUrl,
+      selectedNodeId: selectedNodeId ?? this.selectedNodeId,
       bmkgApiKey: bmkgApiKey ?? this.bmkgApiKey,
       sensorReadingIntervalMinutes:
-      sensorReadingIntervalMinutes ??
-          this.sensorReadingIntervalMinutes,
+          sensorReadingIntervalMinutes ?? this.sensorReadingIntervalMinutes,
     );
   }
 
-  // ----------------------------------------------------------
-  // TO JSON
-  // ----------------------------------------------------------
-
   Map<String, dynamic> toJson() => {
-    'mode': mode.name,
-    'demoScenario': demoScenario.name,
-    'apiBaseUrl': apiBaseUrl,
-    'visionStreamUrl': visionStreamUrl,
-    'visionSocketUrl': visionSocketUrl,
-    'selectedNodeId': selectedNodeId,
-    'bmkgApiKey': bmkgApiKey,
-    'sensorReadingIntervalMinutes':
-    sensorReadingIntervalMinutes,
-  };
-
-  // ----------------------------------------------------------
-  // FROM JSON
-  // ----------------------------------------------------------
+        'mode': mode.name,
+        'demoScenario': demoScenario.name,
+        'apiBaseUrl': apiBaseUrl,
+        'mqttHost': mqttHost,
+        'mqttPort': mqttPort,
+        'mqttPath': mqttPath,
+        'mqttClientId': mqttClientId,
+        'mqttUsername': mqttUsername,
+        'mqttPassword': mqttPassword,
+        'mqttUseSsl': mqttUseSsl,
+        'visionStreamUrl': visionStreamUrl,
+        'visionSocketUrl': visionSocketUrl,
+        'selectedNodeId': selectedNodeId,
+        'bmkgApiKey': bmkgApiKey,
+        'sensorReadingIntervalMinutes': sensorReadingIntervalMinutes,
+      };
 
   static AppSettings fromJson(Map<String, dynamic> json) {
     return AppSettings(
       mode: DataSourceMode.values.firstWhere(
-            (value) => value.name == json['mode'],
+        (value) => value.name == json['mode'],
         orElse: () => DataSourceMode.demo,
       ),
-
       demoScenario: DemoScenario.values.firstWhere(
-            (value) => value.name == json['demoScenario'],
+        (value) => value.name == json['demoScenario'],
         orElse: () => DemoScenario.healthy,
       ),
-
       apiBaseUrl: json['apiBaseUrl'] as String? ?? '',
-
-      visionStreamUrl:
-      json['visionStreamUrl'] as String? ?? '',
-
-      visionSocketUrl:
-      json['visionSocketUrl'] as String? ?? '',
-
-      selectedNodeId:
-      json['selectedNodeId'] as String? ?? 'ESP_01',
-
-      bmkgApiKey:
-      json['bmkgApiKey'] as String? ?? '',
-
-      sensorReadingIntervalMinutes:
-      normalizeSensorReadingInterval(
+      mqttHost: json['mqttHost'] as String? ?? 'broker.hivemq.com',
+      mqttPort: (json['mqttPort'] as num?)?.toInt() ?? 8884,
+      mqttPath: json['mqttPath'] as String? ?? '/mqtt',
+      mqttClientId: json['mqttClientId'] as String? ?? 'ghmonitor-test-001',
+      mqttUsername: json['mqttUsername'] as String? ?? '',
+      mqttPassword: json['mqttPassword'] as String? ?? '',
+      mqttUseSsl: json['mqttUseSsl'] as bool? ?? true,
+      visionStreamUrl: json['visionStreamUrl'] as String? ?? '',
+      visionSocketUrl: json['visionSocketUrl'] as String? ?? '',
+      selectedNodeId: json['selectedNodeId'] as String? ?? 'ESP_01',
+      bmkgApiKey: json['bmkgApiKey'] as String? ?? '',
+      sensorReadingIntervalMinutes: normalizeSensorReadingInterval(
         json['sensorReadingIntervalMinutes'],
       ),
     );

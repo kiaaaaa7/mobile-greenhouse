@@ -11,7 +11,7 @@ import 'settings.dart';
 // Seluruh data di file ini merupakan DATA SIMULASI.
 //
 // Digunakan untuk:
-// - Empat sensor DHT22.
+// - Satu sensor DHT22 (DHT_01).
 // - Sensor Lux Meter BH1750.
 // - Monitoring kualitas air.
 // - Monitoring level air.
@@ -286,10 +286,7 @@ class DemoDataSource {
       final water = 58 +
           4 * math.sin(hours / 19);
 
-      // ------------------------------------------------------
-      // FOUR DHT22 SENSORS
-      // ------------------------------------------------------
-
+      // Single DHT22 sensor reading.
       final dhtReadings = _demoDhtReadings(
         timestamp: timestamp,
         baseTemperature: temperature,
@@ -373,59 +370,18 @@ class DemoDataSource {
     required double baseHumidity,
     required bool warning,
   }) {
-    // Each DHT22 has a slightly different simulated reading.
-    //
-    // DHT_01: Reference sensor.
-    // DHT_02: Temperature +0.4 °C.
-    // DHT_03: Temperature -0.3 °C.
-    // DHT_04: Temperature +0.6 °C.
-    //
-    // Total configured DHT22 sensors: 4.
+    final temperature = baseTemperature + (warning ? 7.0 : 0.0);
+    final humidity = baseHumidity - (warning ? 32.0 : 0.0);
 
-    const temperatureOffsets = [
-      0.0,
-      0.4,
-      -0.3,
-      0.6,
+    return [
+      DhtSensorReading(
+        sensorId: DhtSensorIds.dht01,
+        temperature: _round(temperature, 1),
+        humidity: _round(humidity, 0),
+        timestamp: timestamp,
+        online: true,
+      ),
     ];
-
-    const humidityOffsets = [
-      0.0,
-      -2.0,
-      1.0,
-      -3.0,
-    ];
-
-    final readings = <DhtSensorReading>[];
-
-    // Uses the four configured IDs from models.dart.
-    final sensorIds = DhtSensorIds.all;
-
-    for (var index = 0;
-    index < sensorIds.length;
-    index++) {
-      final sensorId = sensorIds[index];
-
-      final temperature = baseTemperature +
-          temperatureOffsets[index] +
-          (warning ? 7.0 : 0.0);
-
-      final humidity = baseHumidity +
-          humidityOffsets[index] -
-          (warning ? 32.0 : 0.0);
-
-      readings.add(
-        DhtSensorReading(
-          sensorId: sensorId,
-          temperature: _round(temperature, 1),
-          humidity: _round(humidity, 0),
-          timestamp: timestamp,
-          online: true,
-        ),
-      );
-    }
-
-    return readings;
   }
 
   // ==========================================================

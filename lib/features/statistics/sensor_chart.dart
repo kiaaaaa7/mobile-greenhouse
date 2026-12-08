@@ -1,4 +1,3 @@
-
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -6,12 +5,9 @@ import 'package:flutter/material.dart';
 import '../../core/format.dart';
 import '../../core/sensors.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import 'stats_math.dart';
-
-// ============================================================
-// SENSOR CHART
-// ============================================================
 
 class SensorChart extends StatefulWidget {
   const SensorChart({
@@ -35,21 +31,13 @@ class SensorChart extends StatefulWidget {
   State<SensorChart> createState() => _SensorChartState();
 }
 
-// ============================================================
-// SENSOR CHART STATE
-// ============================================================
-
 class _SensorChartState extends State<SensorChart> {
   int? _selectedIndex;
 
-  // ==========================================================
-  // SELECT CHART POINT
-  // ==========================================================
-
   void _pick(
-      Offset local,
-      _ChartGeometry geometry,
-      ) {
+    Offset local,
+    _ChartGeometry geometry,
+  ) {
     final samples = geometry.samples;
 
     if (samples.isEmpty || geometry.plot.width <= 0) {
@@ -58,8 +46,7 @@ class _SensorChartState extends State<SensorChart> {
 
     final plot = geometry.plot;
 
-    final ratio = ((local.dx - plot.left) / plot.width)
-        .clamp(0.0, 1.0);
+    final ratio = ((local.dx - plot.left) / plot.width).clamp(0.0, 1.0);
 
     final index = (ratio * (samples.length - 1)).round();
 
@@ -70,33 +57,23 @@ class _SensorChartState extends State<SensorChart> {
     });
   }
 
-  // ==========================================================
-  // BUILD
-  // ==========================================================
-
   @override
   Widget build(BuildContext context) {
-    // Discard invalid numeric samples.
-    // Invalid values must never distort the chart scale.
-
+    // Non-finite values would stretch the y scale, so they are dropped here.
     final samples = widget.samples
         .where((sample) => sample.value.isFinite)
         .toList(growable: false);
 
-    final selectedIndex = samples.isEmpty ||
-        _selectedIndex == null
+    final selectedIndex = samples.isEmpty || _selectedIndex == null
         ? null
-        : _selectedIndex!
-        .clamp(0, samples.length - 1)
-        .toInt();
+        : _selectedIndex!.clamp(0, samples.length - 1).toInt();
 
     return SizedBox(
       height: widget.height,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final width = constraints.maxWidth.isFinite
-              ? constraints.maxWidth
-              : 320.0;
+          final width =
+              constraints.maxWidth.isFinite ? constraints.maxWidth : 320.0;
 
           final size = Size(
             width,
@@ -109,45 +86,34 @@ class _SensorChartState extends State<SensorChart> {
             widget.spec,
           );
 
-          final selectedSample = selectedIndex == null
-              ? null
-              : samples[selectedIndex];
+          final selectedSample =
+              selectedIndex == null ? null : samples[selectedIndex];
 
           return Semantics(
             label: 'Grafik ${widget.spec.label}',
             value: _chartSemantics(samples),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-
-              // Tap to inspect a data point.
               onTapDown: (details) {
                 _pick(
                   details.localPosition,
                   geometry,
                 );
               },
-
-              // Drag horizontally to inspect other points.
               onHorizontalDragStart: (details) {
                 _pick(
                   details.localPosition,
                   geometry,
                 );
               },
-
               onHorizontalDragUpdate: (details) {
                 _pick(
                   details.localPosition,
                   geometry,
                 );
               },
-
               child: Stack(
                 children: [
-                  // ------------------------------------------
-                  // CHART PAINTER
-                  // ------------------------------------------
-
                   Positioned.fill(
                     child: CustomPaint(
                       painter: _ChartPainter(
@@ -160,13 +126,7 @@ class _SensorChartState extends State<SensorChart> {
                       ),
                     ),
                   ),
-
-                  // ------------------------------------------
-                  // SELECTED POINT TOOLTIP
-                  // ------------------------------------------
-
-                  if (selectedSample != null &&
-                      selectedIndex != null)
+                  if (selectedSample != null && selectedIndex != null)
                     _ChartTooltip(
                       geometry: geometry,
                       sample: selectedSample,
@@ -187,10 +147,6 @@ class _SensorChartState extends State<SensorChart> {
     );
   }
 
-  // ==========================================================
-  // ACCESSIBILITY SUMMARY
-  // ==========================================================
-
   String _chartSemantics(List<ChartSample> samples) {
     if (samples.isEmpty) {
       return 'Tidak ada data';
@@ -209,10 +165,6 @@ class _SensorChartState extends State<SensorChart> {
         'Nilai maksimum ${Fmt.value(maximum, widget.spec.decimals)}.';
   }
 }
-
-// ============================================================
-// CHART TOOLTIP
-// ============================================================
 
 class _ChartTooltip extends StatelessWidget {
   const _ChartTooltip({
@@ -235,8 +187,8 @@ class _ChartTooltip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const tooltipWidth = 132.0;
-    const tooltipHeight = 57.0;
+    const tooltipWidth = 140.0;
+    const tooltipHeight = 56.0;
     const edgePadding = 5.0;
 
     final availableWidth = math.max(
@@ -244,18 +196,18 @@ class _ChartTooltip extends StatelessWidget {
       size.width - tooltipWidth - edgePadding * 2,
     );
 
-    final left = (
-        geometry.xForIndex(index) - tooltipWidth / 2
-    ).clamp(edgePadding, availableWidth + edgePadding).toDouble();
+    final left = (geometry.xForIndex(index) - tooltipWidth / 2)
+        .clamp(edgePadding, availableWidth + edgePadding)
+        .toDouble();
 
     final availableHeight = math.max(
       edgePadding,
       size.height - tooltipHeight - edgePadding,
     );
 
-    final top = (
-        geometry.yFor(sample.value) - tooltipHeight - 11
-    ).clamp(edgePadding, availableHeight).toDouble();
+    final top = (geometry.yFor(sample.value) - tooltipHeight - 11)
+        .clamp(edgePadding, availableHeight)
+        .toDouble();
 
     return Positioned(
       left: left,
@@ -263,37 +215,12 @@ class _ChartTooltip extends StatelessWidget {
       width: tooltipWidth,
       child: IgnorePointer(
         child: Container(
-          padding: const EdgeInsets.fromLTRB(
-            10,
-            8,
-            10,
-            8,
-          ),
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                AppColors.forestDeep,
-                AppColors.ink,
-              ],
-            ),
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(13),
-              topRight: Radius.circular(10),
-              bottomRight: Radius.circular(13),
-              bottomLeft: Radius.circular(10),
-            ),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.12),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.ink.withValues(alpha: 0.20),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(AppRadius.inner),
+            border: Border.all(color: AppColors.line),
+            boxShadow: const [AppColors.cardShadow],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -303,39 +230,29 @@ class _ChartTooltip extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppType.inter(
-                  9,
-                  weight: 500,
-                  color: AppColors.cream.withValues(alpha: 0.75),
-                  height: 1.2,
-                ),
+                style: AppType.caption(size: 10.5),
               ),
-
               const SizedBox(height: 4),
-
               Row(
                 children: [
                   Container(
-                    width: 6,
-                    height: 6,
+                    width: 8,
+                    height: 8,
                     decoration: BoxDecoration(
                       color: accent,
                       shape: BoxShape.circle,
                     ),
                   ),
-
                   const SizedBox(width: 6),
-
                   Expanded(
                     child: Text(
                       '${Fmt.number(sample.value, spec.decimals)} '
-                          '${spec.unit}',
+                      '${spec.unit}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppType.numeric(
-                        12,
+                        13,
                         weight: 700,
-                        color: Colors.white,
                         height: 1.15,
                       ),
                     ),
@@ -350,16 +267,12 @@ class _ChartTooltip extends StatelessWidget {
   }
 }
 
-// ============================================================
-// CHART GEOMETRY
-// ============================================================
-
 class _ChartGeometry {
   _ChartGeometry(
-      this.size,
-      this.samples,
-      this.spec,
-      ) {
+    this.size,
+    this.samples,
+    this.spec,
+  ) {
     const leftMargin = 43.0;
     const rightMargin = 10.0;
     const topMargin = 16.0;
@@ -382,10 +295,6 @@ class _ChartGeometry {
       bottom,
     );
 
-    // --------------------------------------------------------
-    // EMPTY DATA RANGE
-    // --------------------------------------------------------
-
     if (samples.isEmpty) {
       final hasThreshold = spec.thresholdEnabled &&
           spec.normalMin.isFinite &&
@@ -403,10 +312,6 @@ class _ChartGeometry {
       return;
     }
 
-    // --------------------------------------------------------
-    // CALCULATE ACTUAL DATA RANGE
-    // --------------------------------------------------------
-
     var low = samples.first.value;
     var high = samples.first.value;
 
@@ -415,10 +320,7 @@ class _ChartGeometry {
       high = math.max(high, sample.value);
     }
 
-    // --------------------------------------------------------
-    // CONSTANT DATA RANGE
-    // --------------------------------------------------------
-
+    // A flat series needs an artificial span or the line collapses.
     if ((high - low).abs() < 0.0001) {
       final span = math.max(
         high.abs() * 0.08,
@@ -429,16 +331,11 @@ class _ChartGeometry {
       high += span;
     }
 
-    // --------------------------------------------------------
-    // CHART PADDING
-    // --------------------------------------------------------
-
     final padding = (high - low) * 0.14;
 
     yMin = low - padding;
     yMax = high + padding;
 
-    // Prevent invalid chart bounds.
     if (!yMin.isFinite || !yMax.isFinite || yMax <= yMin) {
       final fallback = low.isFinite ? low : 0.0;
 
@@ -455,10 +352,6 @@ class _ChartGeometry {
   late final double yMin;
   late final double yMax;
 
-  // ----------------------------------------------------------
-  // HORIZONTAL POSITION
-  // ----------------------------------------------------------
-
   double xForIndex(int index) {
     if (samples.length <= 1) {
       return plot.center.dx;
@@ -474,10 +367,6 @@ class _ChartGeometry {
     return plot.left + plot.width * ratio;
   }
 
-  // ----------------------------------------------------------
-  // VERTICAL POSITION
-  // ----------------------------------------------------------
-
   double yFor(double value) {
     final span = yMax - yMin;
 
@@ -487,17 +376,11 @@ class _ChartGeometry {
 
     final ratio = (value - yMin) / span;
 
-    final safeRatio = ratio
-        .clamp(0.0, 1.0)
-        .toDouble();
+    final safeRatio = ratio.clamp(0.0, 1.0).toDouble();
 
     return plot.bottom - plot.height * safeRatio;
   }
 }
-
-// ============================================================
-// CHART PAINTER
-// ============================================================
 
 class _ChartPainter extends CustomPainter {
   _ChartPainter({
@@ -526,59 +409,42 @@ class _ChartPainter extends CustomPainter {
       return;
     }
 
-    // Normal threshold area.
     _paintBand(canvas, plot);
-
-    // Chart grid and reference lines.
     _paintGrid(canvas, plot);
 
-    // Clip the plotted series.
     canvas.save();
     canvas.clipRect(plot);
 
-    // Chart line and gradient area.
     _paintSeries(canvas, plot);
 
-    // Selected point indicator.
-    if (selected != null &&
-        selected! >= 0 &&
-        selected! < samples.length) {
+    if (selected != null && selected! >= 0 && selected! < samples.length) {
       _paintSelectedPoint(canvas, selected!);
     }
 
-    // Latest point indicator.
     if (samples.isNotEmpty) {
       _paintLatestPoint(canvas);
     }
 
     canvas.restore();
 
-    // Axis labels outside the plot area.
     _paintYLabels(canvas, plot);
     _paintXLabels(canvas, plot);
   }
 
-  // ==========================================================
-  // NORMAL RANGE BAND
-  // ==========================================================
-
   void _paintBand(
-      Canvas canvas,
-      Rect plot,
-      ) {
+    Canvas canvas,
+    Rect plot,
+  ) {
     if (!spec.thresholdEnabled) return;
 
     final normalMin = spec.normalMin;
     final normalMax = spec.normalMax;
 
-    if (!normalMin.isFinite ||
-        !normalMax.isFinite ||
-        normalMax <= normalMin) {
+    if (!normalMin.isFinite || !normalMax.isFinite || normalMax <= normalMin) {
       return;
     }
 
-    final overlaps = normalMax > geometry.yMin &&
-        normalMin < geometry.yMax;
+    final overlaps = normalMax > geometry.yMin && normalMin < geometry.yMax;
 
     if (!overlaps) return;
 
@@ -604,24 +470,13 @@ class _ChartPainter extends CustomPainter {
       bottom,
     );
 
-    // Soft normal-area background.
     canvas.drawRect(
       bandRect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            AppColors.leaf.withValues(alpha: 0.025),
-            AppColors.leaf.withValues(alpha: 0.085),
-            AppColors.leaf.withValues(alpha: 0.025),
-          ],
-        ).createShader(bandRect),
+      Paint()..color = AppColors.success.withValues(alpha: 0.07),
     );
 
-    // Threshold upper line.
     final edgePaint = Paint()
-      ..color = AppColors.leaf.withValues(alpha: 0.22)
+      ..color = AppColors.success.withValues(alpha: 0.28)
       ..strokeWidth = 1
       ..style = PaintingStyle.stroke;
 
@@ -633,7 +488,6 @@ class _ChartPainter extends CustomPainter {
       );
     }
 
-    // Threshold lower line.
     if (normalMin > geometry.yMin) {
       canvas.drawLine(
         Offset(plot.left, bottom),
@@ -643,21 +497,13 @@ class _ChartPainter extends CustomPainter {
     }
   }
 
-  // ==========================================================
-  // CHART GRID
-  // ==========================================================
-
   void _paintGrid(
-      Canvas canvas,
-      Rect plot,
-      ) {
-    final horizontalPaint = Paint()
-      ..color = AppColors.line.withValues(alpha: 0.65)
+    Canvas canvas,
+    Rect plot,
+  ) {
+    final gridPaint = Paint()
+      ..color = AppColors.lineSoft
       ..strokeWidth = 1;
-
-    final verticalPaint = Paint()
-      ..color = AppColors.line.withValues(alpha: 0.28)
-      ..strokeWidth = 0.8;
 
     for (var step = 0; step <= _gridSteps; step++) {
       final ratio = step / _gridSteps;
@@ -667,45 +513,26 @@ class _ChartPainter extends CustomPainter {
       canvas.drawLine(
         Offset(plot.left, y),
         Offset(plot.right, y),
-        horizontalPaint,
+        gridPaint,
       );
-
-      if (step > 0 && step < _gridSteps) {
-        final x = plot.left + plot.width * ratio;
-
-        canvas.drawLine(
-          Offset(x, plot.top),
-          Offset(x, plot.bottom),
-          verticalPaint,
-        );
-      }
     }
 
-    // Baseline.
     canvas.drawLine(
       Offset(plot.left, plot.bottom),
       Offset(plot.right, plot.bottom),
       Paint()
-        ..color = AppColors.line.withValues(alpha: 0.95)
+        ..color = AppColors.line
         ..strokeWidth = 1,
     );
   }
 
-  // ==========================================================
-  // CHART SERIES
-  // ==========================================================
-
   void _paintSeries(
-      Canvas canvas,
-      Rect plot,
-      ) {
+    Canvas canvas,
+    Rect plot,
+  ) {
     if (samples.isEmpty) return;
 
     final line = _buildSmoothPath();
-
-    // --------------------------------------------------------
-    // AREA GRADIENT
-    // --------------------------------------------------------
 
     if (samples.length > 1) {
       final area = Path.from(line)
@@ -713,60 +540,24 @@ class _ChartPainter extends CustomPainter {
         ..lineTo(plot.left, plot.bottom)
         ..close();
 
-      final shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          accent.withValues(alpha: 0.20),
-          accent.withValues(alpha: 0.075),
-          accent.withValues(alpha: 0.008),
-        ],
-      ).createShader(plot);
-
       canvas.drawPath(
         area,
         Paint()
-          ..shader = shader
+          ..color = accent.withValues(alpha: 0.09)
           ..style = PaintingStyle.fill,
       );
     }
-
-    // --------------------------------------------------------
-    // SOFT LINE SHADOW
-    // --------------------------------------------------------
-
-    canvas.drawPath(
-      line,
-      Paint()
-        ..color = accent.withValues(alpha: 0.13)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 5
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..maskFilter = const MaskFilter.blur(
-          BlurStyle.normal,
-          3,
-        ),
-    );
-
-    // --------------------------------------------------------
-    // MAIN CHART LINE
-    // --------------------------------------------------------
 
     canvas.drawPath(
       line,
       Paint()
         ..color = accent
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.3
+        ..strokeWidth = 2
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
     );
   }
-
-  // ==========================================================
-  // SMOOTH CHART PATH
-  // ==========================================================
 
   Path _buildSmoothPath() {
     final path = Path();
@@ -795,8 +586,8 @@ class _ChartPainter extends CustomPainter {
       return path;
     }
 
-    // Smooth quadratic segments through the midpoint
-    // of neighboring data points.
+    // Quadratic segments through neighbour midpoints give a smooth line
+    // without overshooting the data.
     for (var index = 1; index < points.length - 1; index++) {
       final previous = points[index - 1];
       final current = points[index];
@@ -813,7 +604,6 @@ class _ChartPainter extends CustomPainter {
       );
     }
 
-    // Finish at the final point.
     final penultimate = points[points.length - 2];
     final last = points.last;
 
@@ -827,39 +617,21 @@ class _ChartPainter extends CustomPainter {
     return path;
   }
 
-  // ==========================================================
-  // SELECTED DATA POINT
-  // ==========================================================
-
   void _paintSelectedPoint(
-      Canvas canvas,
-      int index,
-      ) {
+    Canvas canvas,
+    int index,
+  ) {
     final x = geometry.xForIndex(index);
     final y = geometry.yFor(samples[index].value);
 
-    // Vertical selection line.
     canvas.drawLine(
       Offset(x, geometry.plot.top),
       Offset(x, geometry.plot.bottom),
       Paint()
-        ..color = accent.withValues(alpha: 0.27)
-        ..strokeWidth = 1.2,
+        ..color = accent.withValues(alpha: 0.35)
+        ..strokeWidth = 1,
     );
 
-    // Soft point glow.
-    canvas.drawCircle(
-      Offset(x, y),
-      10,
-      Paint()
-        ..color = accent.withValues(alpha: 0.12)
-        ..maskFilter = const MaskFilter.blur(
-          BlurStyle.normal,
-          4,
-        ),
-    );
-
-    // Outer white ring.
     canvas.drawCircle(
       Offset(x, y),
       6,
@@ -868,7 +640,6 @@ class _ChartPainter extends CustomPainter {
         ..style = PaintingStyle.fill,
     );
 
-    // Selected point.
     canvas.drawCircle(
       Offset(x, y),
       4,
@@ -876,19 +647,7 @@ class _ChartPainter extends CustomPainter {
         ..color = accent
         ..style = PaintingStyle.fill,
     );
-
-    // Small center highlight.
-    canvas.drawCircle(
-      Offset(x, y),
-      1.4,
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.90),
-    );
   }
-
-  // ==========================================================
-  // LATEST DATA POINT
-  // ==========================================================
 
   void _paintLatestPoint(Canvas canvas) {
     final lastIndex = samples.length - 1;
@@ -902,42 +661,30 @@ class _ChartPainter extends CustomPainter {
 
     canvas.drawCircle(
       point,
-      5.8,
+      5,
       Paint()
-        ..color = accent.withValues(alpha: 0.12),
-    );
-
-    canvas.drawCircle(
-      point,
-      3.2,
-      Paint()
-        ..color = accent
+        ..color = AppColors.card
         ..style = PaintingStyle.fill,
     );
 
     canvas.drawCircle(
       point,
-      5.2,
+      3.4,
       Paint()
-        ..color = AppColors.card
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4,
+        ..color = accent
+        ..style = PaintingStyle.fill,
     );
   }
 
-  // ==========================================================
-  // Y AXIS LABELS
-  // ==========================================================
-
   void _paintYLabels(
-      Canvas canvas,
-      Rect plot,
-      ) {
+    Canvas canvas,
+    Rect plot,
+  ) {
     for (var step = 0; step <= _gridSteps; step++) {
       final ratio = step / _gridSteps;
 
-      final value = geometry.yMax -
-          (geometry.yMax - geometry.yMin) * ratio;
+      final value =
+          geometry.yMax - (geometry.yMax - geometry.yMin) * ratio;
 
       final painter = _label(
         Fmt.number(
@@ -949,9 +696,7 @@ class _ChartPainter extends CustomPainter {
 
       painter.layout();
 
-      final y = plot.top +
-          plot.height * ratio -
-          painter.height / 2;
+      final y = plot.top + plot.height * ratio - painter.height / 2;
 
       painter.paint(
         canvas,
@@ -963,14 +708,10 @@ class _ChartPainter extends CustomPainter {
     }
   }
 
-  // ==========================================================
-  // X AXIS LABELS
-  // ==========================================================
-
   void _paintXLabels(
-      Canvas canvas,
-      Rect plot,
-      ) {
+    Canvas canvas,
+    Rect plot,
+  ) {
     if (samples.isEmpty) return;
 
     final y = plot.bottom + 7;
@@ -1022,17 +763,13 @@ class _ChartPainter extends CustomPainter {
     }
   }
 
-  // ==========================================================
-  // ALIGNED TEXT LABEL
-  // ==========================================================
-
   void _paintAlignedLabel(
-      Canvas canvas,
-      TextPainter painter,
-      double x,
-      double y,
-      TextAlign align,
-      ) {
+    Canvas canvas,
+    TextPainter painter,
+    double x,
+    double y,
+    TextAlign align,
+  ) {
     final double left;
 
     switch (align) {
@@ -1052,16 +789,12 @@ class _ChartPainter extends CustomPainter {
     );
   }
 
-  // ==========================================================
-  // TEXT PAINTER
-  // ==========================================================
-
   TextPainter _label(String text) {
     return TextPainter(
       text: TextSpan(
         text: text,
         style: AppType.inter(
-          9,
+          10,
           weight: 550,
           color: AppColors.mute,
           height: 1.2,
@@ -1071,10 +804,6 @@ class _ChartPainter extends CustomPainter {
       maxLines: 1,
     );
   }
-
-  // ==========================================================
-  // REPAINT CONDITION
-  // ==========================================================
 
   @override
   bool shouldRepaint(covariant _ChartPainter oldDelegate) {

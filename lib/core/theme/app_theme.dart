@@ -11,17 +11,15 @@ import 'app_typography.dart';
 // ============================================================
 
 abstract final class AppRadius {
-  // Standard components.
-  static const card = 22.0;
-  static const inner = 17.0;
-  static const control = 15.0;
-  static const chip = 999.0;
-  static const sheet = 28.0;
+  static const card = 16.0;
+  static const inner = 12.0;
+  static const control = 10.0;
+  static const chip = 8.0;
+  static const sheet = 20.0;
 
-  // Additional shape sizes.
-  static const compact = 11.0;
-  static const hero = 30.0;
-  static const large = 36.0;
+  static const compact = 8.0;
+  static const hero = 18.0;
+  static const large = 20.0;
 }
 
 // ============================================================
@@ -231,19 +229,17 @@ abstract final class AppTheme {
             weight: 650,
             color: AppColors.textOnDark,
           ),
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.control),
+          ),
         ),
       ),
-
-      // ------------------------------------------------------
-      // OUTLINED BUTTON
-      // ------------------------------------------------------
 
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(64, 46),
           padding: const EdgeInsets.symmetric(
-            horizontal: 19,
+            horizontal: 18,
             vertical: 11,
           ),
           foregroundColor: AppColors.forest,
@@ -253,9 +249,11 @@ abstract final class AppTheme {
           ),
           textStyle: AppType.inter(
             13,
-            weight: 650,
+            weight: 600,
           ),
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.control),
+          ),
         ),
       ),
 

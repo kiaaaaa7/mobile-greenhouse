@@ -47,16 +47,10 @@ class DhtSensorIds {
   DhtSensorIds._();
 
   static const String dht01 = 'DHT_01';
-  static const String dht02 = 'DHT_02';
-  static const String dht03 = 'DHT_03';
-  static const String dht04 = 'DHT_04';
 
-  // Empat sensor DHT22 yang digunakan oleh GREENTEA.
+  // Satu sensor DHT22 aktif pada konfigurasi greenhouse.
   static const List<String> all = [
     dht01,
-    dht02,
-    dht03,
-    dht04,
   ];
 
   static bool contains(String sensorId) {
@@ -476,6 +470,7 @@ class SensorReading {
     SensorKind.tds => tds,
     SensorKind.turbidity => turbidity,
     SensorKind.lux => luxMeter?.lux ?? 0.0,
+    SensorKind.waterLevel => waterLevel,
   };
 
   // ==========================================================

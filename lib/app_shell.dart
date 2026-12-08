@@ -1,23 +1,20 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'core/format.dart';
 import 'core/haptics.dart';
 import 'core/theme/app_colors.dart';
+import 'core/theme/app_theme.dart';
 import 'core/theme/app_typography.dart';
 import 'core/widgets/app_icon_button.dart';
 import 'core/widgets/press_scale.dart';
 import 'data/settings.dart';
 import 'features/dashboard/dashboard_screen.dart';
+import 'features/pump_history/pump_history_screen.dart';
 import 'features/settings/settings_sheet.dart';
 import 'features/statistics/statistics_screen.dart';
-import 'features/pump_history/pump_history_screen.dart';
 import 'features/vision/vision_screen.dart';
 import 'state/greenhouse_state.dart';
-
-// ============================================================
-// APP SHELL
-// ============================================================
 
 class AppShell extends StatefulWidget {
   const AppShell({
@@ -33,25 +30,13 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-// ============================================================
-// APP SHELL STATE
-// ============================================================
-
-class _AppShellState extends State<AppShell>
-    with WidgetsBindingObserver {
-  // 0 = Dashboard
-  // 1 = Statistik
-  // 2 = Riwayat Pompa
-  // 3 = Vision Hub
-
+class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int _index = 0;
-
   bool _appActive = true;
 
   @override
   void initState() {
     super.initState();
-
     WidgetsBinding.instance.addObserver(this);
     widget.settings.addListener(_onSettingsChanged);
   }
@@ -60,28 +45,17 @@ class _AppShellState extends State<AppShell>
   void dispose() {
     widget.settings.removeListener(_onSettingsChanged);
     WidgetsBinding.instance.removeObserver(this);
-
     super.dispose();
   }
 
-  // ==========================================================
-  // SETTINGS LISTENER
-  // ==========================================================
-
   void _onSettingsChanged() {
     if (!mounted) return;
-
     setState(() {});
   }
-
-  // ==========================================================
-  // APPLICATION LIFECYCLE
-  // ==========================================================
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final active = state == AppLifecycleState.resumed;
-
     if (!mounted || active == _appActive) return;
 
     setState(() {
@@ -91,34 +65,17 @@ class _AppShellState extends State<AppShell>
     widget.state.setAppActive(active);
   }
 
-  // ==========================================================
-  // OPEN SETTINGS
-  // ==========================================================
-
   Future<void> _openSettings() async {
-    await showSettingsSheet(
-      context,
-      widget.settings,
-    );
+    await showSettingsSheet(context, widget.settings);
   }
-
-  // ==========================================================
-  // NAVIGATION
-  // ==========================================================
 
   void _selectTab(int index) {
     if (index < 0 || index > 3 || _index == index) return;
-
     tapHaptic();
-
     setState(() {
       _index = index;
     });
   }
-
-  // ==========================================================
-  // BUILD
-  // ==========================================================
 
   @override
   Widget build(BuildContext context) {
@@ -135,18 +92,14 @@ class _AppShellState extends State<AppShell>
       ),
       child: Scaffold(
         backgroundColor: AppColors.page,
-
         body: SafeArea(
           bottom: false,
           child: Column(
             children: [
-              // Application header.
-              _AppHeader(
+              _TopBar(
                 state: widget.state,
                 onOpenSettings: _openSettings,
               ),
-
-              // Keep page state alive when changing tabs.
               Expanded(
                 child: IndexedStack(
                   index: _index,
@@ -155,16 +108,13 @@ class _AppShellState extends State<AppShell>
                       state: widget.state,
                       onOpenSettings: _openSettings,
                     ),
-
                     StatisticsScreen(
                       state: widget.state,
                       active: _index == 1 && _appActive,
                     ),
-
                     PumpHistoryScreen(
                       state: widget.state,
                     ),
-
                     VisionScreen(
                       settings: settings,
                       active: _index == 3 && _appActive,
@@ -176,9 +126,7 @@ class _AppShellState extends State<AppShell>
             ],
           ),
         ),
-
-        // Shared floating bottom navigation.
-        bottomNavigationBar: _BottomNav(
+        bottomNavigationBar: _BottomNavBar(
           index: _index,
           onChanged: _selectTab,
         ),
@@ -187,12 +135,8 @@ class _AppShellState extends State<AppShell>
   }
 }
 
-// ============================================================
-// APP HEADER
-// ============================================================
-
-class _AppHeader extends StatelessWidget {
-  const _AppHeader({
+class _TopBar extends StatelessWidget {
+  const _TopBar({
     required this.state,
     required this.onOpenSettings,
   });
@@ -207,305 +151,124 @@ class _AppHeader extends StatelessWidget {
       builder: (context, _) {
         final node = state.node;
         final stale = state.isStale;
+        final latestTime = state.latest?.timestamp;
 
-        // ----------------------------------------------------
-        // CONNECTION STATUS COLOR
-        // ----------------------------------------------------
-
-        final Color statusColor;
+        final Color dotColor;
+        final String statusLabel;
 
         if (node == null) {
-          statusColor = AppColors.mute;
+          dotColor = AppColors.mute;
+          statusLabel = 'Menunggu';
         } else if (!node.online) {
-          statusColor = AppColors.danger;
+          dotColor = AppColors.danger;
+          statusLabel = 'Offline';
         } else if (stale) {
-          statusColor = AppColors.warningFill;
+          dotColor = AppColors.warningFill;
+          statusLabel = 'Data basi';
         } else {
-          statusColor = AppColors.leaf;
+          dotColor = AppColors.leaf;
+          statusLabel = latestTime != null
+              ? 'Live ${Fmt.time(latestTime)}'
+              : 'Live update';
         }
 
-        // ----------------------------------------------------
-        // CONNECTION STATUS TEXT
-        // ----------------------------------------------------
-
-        final nodePart = node == null
-            ? 'Menunggu node'
-            : '${node.id} · ${node.online ? 'Online' : 'Offline'}';
-
-        final sourcePart = state.isDemo
-            ? 'Data demo'
-            : 'REST API';
-
-        final statusText = [
-          nodePart,
-          if (stale) 'Data basi',
-          sourcePart,
-        ].join(' · ');
-
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(
-            16,
-            9,
-            12,
-            10,
+        return Container(
+          decoration: const BoxDecoration(
+            color: AppColors.card,
+            border: Border(
+              bottom: BorderSide(color: AppColors.line, width: 1),
+            ),
           ),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(
-              14,
-              12,
-              8,
-              12,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(23),
-                topRight: Radius.circular(16),
-                bottomRight: Radius.circular(22),
-                bottomLeft: Radius.circular(16),
-              ),
-              border: Border.all(
-                color: AppColors.line.withValues(alpha: 0.75),
-                width: 1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.leafDark.withValues(alpha: 0.045),
-                  blurRadius: 16,
-                  offset: const Offset(0, 5),
-                ),
-                BoxShadow(
-                  color: Colors.white.withValues(alpha: 0.75),
-                  blurRadius: 3,
-                  offset: const Offset(-1, -1),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                // --------------------------------------------
-                // BRAND AND STATUS
-                // --------------------------------------------
-
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          // Botanical brand mark.
-                          Transform.rotate(
-                            angle: -0.45,
-                            child: Container(
-                              width: 9,
-                              height: 17,
-                              decoration: BoxDecoration(
-                                color: AppColors.leaf,
-                                borderRadius: const BorderRadius.only(
-                                  topLeft: Radius.circular(10),
-                                  topRight: Radius.circular(2),
-                                  bottomRight: Radius.circular(10),
-                                  bottomLeft: Radius.circular(2),
-                                ),
-                              ),
-                            ),
-                          ),
-
-                          const SizedBox(width: 8),
-
-                          Expanded(
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: 'I-WILL ',
-                                    style: AppType.fraunces(
-                                      19,
-                                      weight: 650,
-                                      color: AppColors.ink,
-                                    ).copyWith(
-                                      letterSpacing: -0.35,
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text: 'Greenhouse',
-                                    style: AppType.fraunces(
-                                      19,
-                                      weight: 450,
-                                      color: AppColors.leafDark,
-                                    ).copyWith(
-                                      letterSpacing: -0.45,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 6),
-
-                      // Connection indicator.
-                      Row(
-                        children: [
-                          Container(
-                            width: 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              color: statusColor,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: statusColor.withValues(
-                                    alpha: 0.25,
-                                  ),
-                                  blurRadius: 5,
-                                  spreadRadius: 1,
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          const SizedBox(width: 7),
-
-                          Expanded(
-                            child: Text(
-                              statusText,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppType.inter(
-                                10,
-                                weight: 550,
-                                color: AppColors.mute,
-                                height: 1.25,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            children: [
+              // Brand mark matching GH Monitor web sidebar logo.
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.leafLight,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: AppColors.sage.withValues(alpha: 0.7),
                   ),
                 ),
-
-                const SizedBox(width: 7),
-
-                // --------------------------------------------
-                // ESP-NOW NODE SELECTOR
-                // --------------------------------------------
-
-                PopupMenuButton<String>(
-                  tooltip: 'Pilih Node ESP-NOW',
-                  padding: EdgeInsets.zero,
-                  elevation: 10,
-                  color: AppColors.card,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(17),
-                  ),
-                  onSelected: (nodeId) {
-                    state.switchNode(nodeId);
-                  },
-                  itemBuilder: (context) => [
-                    for (final id in const [
-                      'ESP_01',
-                      'ESP_02',
-                      'ESP_03',
-                      'ESP_04',
-                    ])
-                      PopupMenuItem<String>(
-                        value: id,
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.memory_rounded,
-                              size: 17,
-                              color: state.selectedNodeId == id
-                                  ? AppColors.leaf
-                                  : AppColors.mute,
-                            ),
-
-                            const SizedBox(width: 10),
-
-                            Expanded(
-                              child: Text(
-                                id,
-                                style: AppType.inter(
-                                  12.5,
-                                  weight: state.selectedNodeId == id
-                                      ? 700
-                                      : 500,
-                                  color: AppColors.ink,
-                                ),
-                              ),
-                            ),
-
-                            if (state.selectedNodeId == id)
-                              const Icon(
-                                Icons.check_circle_rounded,
-                                size: 16,
-                                color: AppColors.leaf,
-                              ),
-                          ],
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.eco_outlined,
+                  size: 20,
+                  color: AppColors.forest,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'GH Monitor',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.inter(
+                        15,
+                        weight: 700,
+                        color: AppColors.ink,
+                        height: 1.15,
+                        letterSpacing: -0.25,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: dotColor,
+                            shape: BoxShape.circle,
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            state.isDemo
+                                ? '$statusLabel · Demo'
+                                : statusLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppType.inter(
+                              11,
+                              weight: 500,
+                              color: AppColors.mute,
+                              height: 1.2,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
-                  child: Container(
-                    width: 41,
-                    height: 43,
-                    decoration: BoxDecoration(
-                      color: AppColors.leafLight.withValues(
-                        alpha: 0.72,
-                      ),
-                      borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(15),
-                        topRight: Radius.circular(11),
-                        bottomRight: Radius.circular(16),
-                        bottomLeft: Radius.circular(11),
-                      ),
-                      border: Border.all(
-                        color: AppColors.leaf.withValues(alpha: 0.12),
-                      ),
-                    ),
-                    child: const Icon(
-                      Icons.hub_rounded,
-                      size: 20,
-                      color: AppColors.leafDark,
-                    ),
-                  ),
                 ),
-
-                const SizedBox(width: 4),
-
-                // --------------------------------------------
-                // MANUAL REFRESH
-                // --------------------------------------------
-
-                AppIconButton(
-                  icon: Icons.refresh_rounded,
-                  tooltip: 'Muat ulang data',
-                  loading: state.isManualRefreshing,
-                  onPressed: () {
-                    state.refresh(manual: true);
-                  },
-                ),
-
-                const SizedBox(width: 3),
-
-                // --------------------------------------------
-                // SETTINGS
-                // --------------------------------------------
-
-                AppIconButton(
-                  icon: Icons.tune_rounded,
-                  tooltip: 'Pengaturan',
-                  filled: true,
-                  onPressed: onOpenSettings,
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              AppIconButton(
+                icon: Icons.refresh_rounded,
+                tooltip: 'Muat ulang data',
+                size: 40,
+                iconSize: 19,
+                loading: state.isManualRefreshing,
+                onPressed: () => state.refresh(manual: true),
+              ),
+              const SizedBox(width: 8),
+              AppIconButton(
+                icon: Icons.settings_outlined,
+                tooltip: 'Pengaturan',
+                size: 40,
+                iconSize: 19,
+                filled: true,
+                onPressed: onOpenSettings,
+              ),
+            ],
           ),
         );
       },
@@ -513,12 +276,8 @@ class _AppHeader extends StatelessWidget {
   }
 }
 
-// ============================================================
-// BOTTOM NAVIGATION
-// ============================================================
-
-class _BottomNav extends StatelessWidget {
-  const _BottomNav({
+class _BottomNavBar extends StatelessWidget {
+  const _BottomNavBar({
     required this.index,
     required this.onChanged,
   });
@@ -528,90 +287,57 @@ class _BottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      minimum: const EdgeInsets.fromLTRB(
-        14,
-        0,
-        14,
-        8,
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.card,
+        border: Border(
+          top: BorderSide(color: AppColors.line, width: 1),
+        ),
       ),
-      child: Container(
-        height: 69,
-        padding: const EdgeInsets.symmetric(
-          horizontal: 7,
-          vertical: 6,
-        ),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(25),
-            topRight: Radius.circular(19),
-            bottomRight: Radius.circular(22),
-            bottomLeft: Radius.circular(19),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 64,
+          child: Row(
+            children: [
+              _NavTab(
+                label: 'Overview',
+                icon: Icons.grid_view_outlined,
+                activeIcon: Icons.grid_view_rounded,
+                selected: index == 0,
+                onTap: () => onChanged(0),
+              ),
+              _NavTab(
+                label: 'Statistik',
+                icon: Icons.bar_chart_outlined,
+                activeIcon: Icons.bar_chart_rounded,
+                selected: index == 1,
+                onTap: () => onChanged(1),
+              ),
+              _NavTab(
+                label: 'Pompa',
+                icon: Icons.water_drop_outlined,
+                activeIcon: Icons.water_drop_rounded,
+                selected: index == 2,
+                onTap: () => onChanged(2),
+              ),
+              _NavTab(
+                label: 'Webcam',
+                icon: Icons.photo_camera_outlined,
+                activeIcon: Icons.photo_camera_rounded,
+                selected: index == 3,
+                onTap: () => onChanged(3),
+              ),
+            ],
           ),
-          border: Border.all(
-            color: AppColors.line.withValues(alpha: 0.82),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.leafDark.withValues(alpha: 0.09),
-              blurRadius: 22,
-              offset: const Offset(0, 7),
-            ),
-            BoxShadow(
-              color: Colors.white.withValues(alpha: 0.75),
-              blurRadius: 3,
-              offset: const Offset(-1, -1),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            _NavItem(
-              label: 'Dashboard',
-              icon: Icons.dashboard_outlined,
-              activeIcon: Icons.dashboard_rounded,
-              selected: index == 0,
-              onTap: () => onChanged(0),
-            ),
-
-            _NavItem(
-              label: 'Statistik',
-              icon: Icons.insights_outlined,
-              activeIcon: Icons.insights_rounded,
-              selected: index == 1,
-              onTap: () => onChanged(1),
-            ),
-
-            _NavItem(
-              label: 'Pompa',
-              icon: Icons.history_outlined,
-              activeIcon: Icons.history_rounded,
-              selected: index == 2,
-              onTap: () => onChanged(2),
-            ),
-
-            _NavItem(
-              label: 'Vision Hub',
-              icon: Icons.videocam_outlined,
-              activeIcon: Icons.videocam_rounded,
-              selected: index == 3,
-              onTap: () => onChanged(3),
-            ),
-          ],
         ),
       ),
     );
   }
 }
 
-// ============================================================
-// NAVIGATION ITEM
-// ============================================================
-
-class _NavItem extends StatelessWidget {
-  const _NavItem({
+class _NavTab extends StatelessWidget {
+  const _NavTab({
     required this.label,
     required this.icon,
     required this.activeIcon,
@@ -628,10 +354,9 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-
     final duration = reduceMotion
         ? const Duration(milliseconds: 1)
-        : const Duration(milliseconds: 180);
+        : const Duration(milliseconds: 160);
 
     return Expanded(
       child: Semantics(
@@ -641,100 +366,40 @@ class _NavItem extends StatelessWidget {
         child: PressScale(
           onTap: onTap,
           haptic: false,
-          scale: 0.97,
-          child: SizedBox(
-            height: double.infinity,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // --------------------------------------------
-                // ACTIVE ICON SURFACE
-                // --------------------------------------------
-
-                AnimatedContainer(
-                  duration: duration,
-                  curve: Curves.easeOutCubic,
-                  width: 43,
-                  height: 31,
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? AppColors.leafLight
-                        : Colors.transparent,
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(13),
-                      topRight: Radius.circular(10),
-                      bottomRight: Radius.circular(14),
-                      bottomLeft: Radius.circular(10),
-                    ),
-                    border: selected
-                        ? Border.all(
-                      color: AppColors.leaf.withValues(
-                        alpha: 0.10,
-                      ),
-                    )
-                        : null,
-                    boxShadow: selected
-                        ? [
-                      BoxShadow(
-                        color: AppColors.leaf.withValues(
-                          alpha: 0.08,
-                        ),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ]
-                        : null,
-                  ),
-                  alignment: Alignment.center,
-                  child: AnimatedSwitcher(
-                    duration: duration,
-                    switchInCurve: Curves.easeOut,
-                    switchOutCurve: Curves.easeIn,
-                    transitionBuilder: (child, animation) {
-                      return FadeTransition(
-                        opacity: animation,
-                        child: ScaleTransition(
-                          scale: animation,
-                          child: child,
-                        ),
-                      );
-                    },
-                    child: Icon(
-                      selected ? activeIcon : icon,
-                      key: ValueKey(selected),
-                      size: 19,
-                      color: selected
-                          ? AppColors.leafDark
-                          : AppColors.mute,
-                    ),
-                  ),
+          scale: 0.96,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedContainer(
+                duration: duration,
+                curve: Curves.easeOutCubic,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 5,
                 ),
-
-                const SizedBox(height: 4),
-
-                // --------------------------------------------
-                // NAVIGATION LABEL
-                // --------------------------------------------
-
-                AnimatedDefaultTextStyle(
-                  duration: duration,
-                  curve: Curves.easeOutCubic,
-                  style: AppType.inter(
-                    10,
-                    weight: selected ? 700 : 500,
-                    color: selected
-                        ? AppColors.leafDark
-                        : AppColors.mute,
-                    height: 1.15,
-                  ),
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                decoration: BoxDecoration(
+                  color: selected ? AppColors.leafLight : Colors.transparent,
+                  borderRadius: BorderRadius.circular(AppRadius.control),
                 ),
-              ],
-            ),
+                child: Icon(
+                  selected ? activeIcon : icon,
+                  size: 20,
+                  color: selected ? AppColors.forest : AppColors.mute,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppType.inter(
+                  11,
+                  weight: selected ? 650 : 500,
+                  color: selected ? AppColors.forest : AppColors.mute,
+                  height: 1.15,
+                ),
+              ),
+            ],
           ),
         ),
       ),
