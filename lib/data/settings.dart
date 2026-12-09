@@ -34,7 +34,7 @@ enum DemoScenario {
 
 class AppSettings {
   const AppSettings({
-    this.mode = DataSourceMode.demo,
+    this.mode = DataSourceMode.api,
     this.demoScenario = DemoScenario.healthy,
     this.apiBaseUrl = '',
     this.mqttHost = 'broker.hivemq.com',
@@ -211,7 +211,7 @@ class AppSettings {
     return AppSettings(
       mode: DataSourceMode.values.firstWhere(
         (value) => value.name == json['mode'],
-        orElse: () => DataSourceMode.demo,
+        orElse: () => DataSourceMode.api,
       ),
       demoScenario: DemoScenario.values.firstWhere(
         (value) => value.name == json['demoScenario'],
