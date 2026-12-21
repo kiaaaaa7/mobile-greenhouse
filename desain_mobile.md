@@ -1,6 +1,6 @@
 # Spesifikasi Desain UI/UX & Animasi Versi Mobile — I-WILL Greenhouse
 
-Dokumen ini mendefinisikan panduan spesifikasi desain UI/UX, tata letak, komponen, sistem warna, state, dan animasi untuk pengembangan aplikasi mobile **I-WILL Greenhouse** (diadaptasi secara presisi dari web aplikasi React yang ada, termasuk pembaruan integrasi cuaca BMKG dan Vision Hub).
+Dokumen ini mendefinisikan panduan spesifikasi desain UI/UX, tata letak, komponen, sistem warna, state, dan animasi untuk pengembangan aplikasi mobile **I-WILL Greenhouse** (diadaptasi dari web aplikasi React yang ada, termasuk integrasi cuaca BMKG).
 
 ---
 
@@ -64,7 +64,7 @@ Aplikasi mobile **I-WILL Greenhouse** mengusung konsep **Organic Agriculture & M
 Aplikasi mobile menggunakan **Bottom Navigation Bar** dengan 3 tab utama:
 1. **Dashboard** (`/dashboard`) — Monitoring sensor real-time, **Weather Widget (BMKG)**, status ESP, water level, dan kontrol aktuator.
 2. **Statistik** (`/statistics`) — Grafik historis time-series, filter rentang waktu, ringkasan metrik, dan ekspor data (.xlsx).
-3. **Vision Hub LIVE** (`/vision`) — Stream MJPEG kamera object detection dan deteksi hama/daun secara real-time via WebSocket.
+3. **Riwayat Pompa** — Catatan aktivitas pompa dengan filter semua tanggal, hari ini, dan tanggal pilihan.
 
 ### 3.1 Top Header (App Bar)
 - **Kiri**: Judul halaman / Logo I-WILL Greenhouse + Status Koneksi ESP (indikator teks bersih, misal: "ESP_01 • Online").
@@ -109,13 +109,14 @@ Aplikasi mobile menggunakan **Bottom Navigation Bar** dengan 3 tab utama:
 - **Grafik Time-Series (Chart.js / Native Chart)**:
   - Grafik garis bersumbu waktu dengan tooltip interaktif saat ditekan, grid garis halus, dan warna garis yang merujuk pada token CSS (`--color-leaf`, `--color-blue`, `--color-clay`).
 
-### Layar 3: Vision Hub LIVE (Object Detection)
-- **Tampilan Stream Kamera**:
-  - Menampilkan video stream MJPEG (`/video_feed`) secara *real-time* dari server AI (Python).
-- **Metadata Overlay**:
-  - FPS counter dan kotak pembatas (*bounding boxes*) transparan bernormalisasi (0–1) di atas objek terdeteksi (daun, hama, dll) beserta label kelas dan confidence.
-- **Indikator Koneksi Vision**:
-  - Status **Live** (Hijau) atau **Terputus** (Merah) beserta URL server deteksi, konfigurasi port, dan tombol **Coba lagi**.
+### Layar 3: Riwayat Pompa
+
+- **Daftar Aktivitas Pompa**:
+  - Menampilkan catatan aktivitas pompa yang tersimpan.
+- **Filter Tanggal**:
+  - Menyediakan tampilan semua tanggal, hari ini, dan tanggal pilihan.
+- **Detail Riwayat**:
+  - Menampilkan informasi aktivitas sesuai catatan yang tersedia.
 
 ---
 
@@ -131,7 +132,7 @@ Aplikasi mobile menggunakan **Bottom Navigation Bar** dengan 3 tab utama:
   ```
 
 ### 5.2 Transisi Navigasi & Drawer
-- **Drawer / Modal (seperti Vision Hub atau Detail)**:
+- **Drawer / Modal (untuk Detail)**:
   - Muncul dari bawah atau dari sisi kanan layar dengan durasi `250ms cubic-bezier(0.2, 0, 0, 1)`.
 - **Menu Dropdown / Popup**:
   - Tumbuh dari titik pemicunya dalam `120ms`.

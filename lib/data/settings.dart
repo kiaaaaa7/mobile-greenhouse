@@ -44,23 +44,16 @@ class AppSettings {
     this.mqttUsername = '',
     this.mqttPassword = '',
     this.mqttUseSsl = true,
-    this.visionStreamUrl = '',
-    this.visionSocketUrl = '',
     this.selectedNodeId = 'ESP_01',
     this.bmkgApiKey = '',
-    this.sensorReadingIntervalMinutes = 30,
+    this.sensorReadingIntervalMinutes = 1,
   });
 
   // ----------------------------------------------------------
   // SUPPORTED SENSOR READING INTERVALS
   // ----------------------------------------------------------
 
-  static const List<int> supportedSensorReadingIntervals = [
-    5,
-    15,
-    30,
-    60,
-  ];
+  static const List<int> supportedSensorReadingIntervals = [1];
 
   // ----------------------------------------------------------
   // SETTINGS PROPERTIES
@@ -77,14 +70,11 @@ class AppSettings {
   final String mqttUsername;
   final String mqttPassword;
   final bool mqttUseSsl;
-  final String visionStreamUrl;
-  final String visionSocketUrl;
-
   final String selectedNodeId;
   final String bmkgApiKey;
 
-  // Interval pembacaan sensor dalam menit.
-  // Default: 30 menit.
+  // Interval refresh data otomatis pada aplikasi, dalam menit.
+  // Nilainya ditetapkan satu menit; sampling ESP32 diatur terpisah.
   final int sensorReadingIntervalMinutes;
 
   // ----------------------------------------------------------
@@ -99,22 +89,6 @@ class AppSettings {
 
   String get normalizedApiBaseUrl =>
       apiBaseUrl.trim().replaceFirst(RegExp(r'/+$'), '');
-
-  String get normalizedVisionStreamUrl =>
-      visionStreamUrl.trim();
-
-  String get normalizedVisionSocketUrl =>
-      visionSocketUrl.trim();
-
-  // ----------------------------------------------------------
-  // VISION STATUS
-  // ----------------------------------------------------------
-
-  bool get hasVisionStream =>
-      normalizedVisionStreamUrl.isNotEmpty;
-
-  bool get hasVisionSocket =>
-      normalizedVisionSocketUrl.isNotEmpty;
 
   // ----------------------------------------------------------
   // DATA SOURCE STATUS
@@ -145,7 +119,7 @@ class AppSettings {
       return parsed;
     }
 
-    return 30;
+    return 1;
   }
 
   // ----------------------------------------------------------
@@ -163,8 +137,6 @@ class AppSettings {
     String? mqttUsername,
     String? mqttPassword,
     bool? mqttUseSsl,
-    String? visionStreamUrl,
-    String? visionSocketUrl,
     String? selectedNodeId,
     String? bmkgApiKey,
     int? sensorReadingIntervalMinutes,
@@ -180,8 +152,6 @@ class AppSettings {
       mqttUsername: mqttUsername ?? this.mqttUsername,
       mqttPassword: mqttPassword ?? this.mqttPassword,
       mqttUseSsl: mqttUseSsl ?? this.mqttUseSsl,
-      visionStreamUrl: visionStreamUrl ?? this.visionStreamUrl,
-      visionSocketUrl: visionSocketUrl ?? this.visionSocketUrl,
       selectedNodeId: selectedNodeId ?? this.selectedNodeId,
       bmkgApiKey: bmkgApiKey ?? this.bmkgApiKey,
       sensorReadingIntervalMinutes:
@@ -200,8 +170,6 @@ class AppSettings {
         'mqttUsername': mqttUsername,
         'mqttPassword': mqttPassword,
         'mqttUseSsl': mqttUseSsl,
-        'visionStreamUrl': visionStreamUrl,
-        'visionSocketUrl': visionSocketUrl,
         'selectedNodeId': selectedNodeId,
         'bmkgApiKey': bmkgApiKey,
         'sensorReadingIntervalMinutes': sensorReadingIntervalMinutes,
@@ -225,8 +193,6 @@ class AppSettings {
       mqttUsername: json['mqttUsername'] as String? ?? '',
       mqttPassword: json['mqttPassword'] as String? ?? '',
       mqttUseSsl: json['mqttUseSsl'] as bool? ?? true,
-      visionStreamUrl: json['visionStreamUrl'] as String? ?? '',
-      visionSocketUrl: json['visionSocketUrl'] as String? ?? '',
       selectedNodeId: json['selectedNodeId'] as String? ?? 'ESP_01',
       bmkgApiKey: json['bmkgApiKey'] as String? ?? '',
       sensorReadingIntervalMinutes: normalizeSensorReadingInterval(
@@ -244,11 +210,6 @@ abstract final class UrlRules {
   static const _httpSchemes = {
     'http',
     'https',
-  };
-
-  static const _wsSchemes = {
-    'ws',
-    'wss',
   };
 
   // ----------------------------------------------------------
@@ -283,54 +244,6 @@ abstract final class UrlRules {
       _httpSchemes,
       'Gunakan http:// atau https://.',
     );
-  }
-
-  // ----------------------------------------------------------
-  // VALIDATE VISION STREAM
-  // ----------------------------------------------------------
-
-  static String? validateStream(String value) {
-    if (value.trim().isEmpty) {
-      return 'URL stream MJPEG wajib diisi.';
-    }
-
-    return _validate(
-      value,
-      _httpSchemes,
-      'Gunakan http:// atau https://.',
-    );
-  }
-
-  // ----------------------------------------------------------
-  // VALIDATE VISION SOCKET
-  // ----------------------------------------------------------
-
-  static String? validateSocket(String value) {
-    if (value.trim().isEmpty) return null;
-
-    return _validate(
-      normalizeSocket(value),
-      _wsSchemes,
-      'Gunakan ws:// atau wss://.',
-    );
-  }
-
-  // ----------------------------------------------------------
-  // NORMALIZE SOCKET URL
-  // ----------------------------------------------------------
-
-  static String normalizeSocket(String value) {
-    final trimmed = value.trim();
-
-    if (trimmed.startsWith('http://')) {
-      return 'ws://${trimmed.substring(7)}';
-    }
-
-    if (trimmed.startsWith('https://')) {
-      return 'wss://${trimmed.substring(8)}';
-    }
-
-    return trimmed;
   }
 
   // ----------------------------------------------------------

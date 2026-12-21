@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:greenhouse_mobile/core/sensors.dart';
@@ -10,9 +8,6 @@ import 'package:greenhouse_mobile/data/models.dart';
 import 'package:greenhouse_mobile/data/settings.dart';
 import 'package:greenhouse_mobile/features/dashboard/widgets/weather_widget.dart';
 import 'package:greenhouse_mobile/features/statistics/stats_math.dart';
-import 'package:greenhouse_mobile/features/vision/detection.dart';
-import 'package:greenhouse_mobile/features/vision/mjpeg_client.dart';
-import 'package:greenhouse_mobile/features/vision/vision_controller.dart';
 import 'package:greenhouse_mobile/state/greenhouse_state.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -147,27 +142,22 @@ void main() {
       expect(restored.selectedNodeId, 'ESP_02');
       expect(restored.apiBaseUrl, 'http://greenhouse.local:8000');
     });
+
+    test('legacy saved refresh intervals are normalized to one minute', () {
+      final restored = AppSettings.fromJson({
+        ...AppSettings.defaults.toJson(),
+        'sensorReadingIntervalMinutes': 30,
+      });
+
+      expect(AppSettings.defaults.sensorReadingIntervalMinutes, 1);
+      expect(restored.sensorReadingIntervalMinutes, 1);
+    });
   });
 
   group('REST helpers', () {
-    test('url rules accept local HTTP and WebSocket addresses', () {
+    test('base URL validation accepts HTTP and rejects other schemes', () {
       expect(UrlRules.validateBase('http://192.168.1.10:8000'), isNull);
-      expect(
-        UrlRules.validateStream('https://vision.local/video_feed'),
-        isNull,
-      );
-      expect(
-        UrlRules.validateSocket('ws://192.168.1.10:8000/detections'),
-        isNull,
-      );
-      expect(UrlRules.validateSocket('http://192.168.1.10/ws'), isNull);
-      expect(UrlRules.normalizeSocket('http://host/ws'), 'ws://host/ws');
       expect(UrlRules.validateBase('rtsp://host/stream'), isNotNull);
-      expect(UrlRules.validateStream(''), isNotNull);
-    });
-
-    test('socket validator allows an empty optional URL', () {
-      expect(UrlRules.validateSocket(''), isNull);
     });
   });
 
@@ -571,98 +561,6 @@ void main() {
     });
   });
 
-  group('vision metadata', () {
-    test('parses normalised boxes and percentage confidence', () {
-      final detections = DetectionParser.parse({
-        'detections': [
-          {
-            'label': 'ulat',
-            'confidence': 91,
-            'box': [0.1, 0.2, 0.3, 0.4],
-          },
-        ],
-      });
-      expect(detections, hasLength(1));
-      expect(detections.first.label, 'ulat');
-      expect(detections.first.confidence, closeTo(0.91, 0.0001));
-      expect(detections.first.isPest, isTrue);
-      expect(detections.first.x, 0.1);
-      expect(detections.first.width, 0.3);
-    });
-
-    test('converts pixel boxes using frame dimensions', () {
-      final detections = DetectionParser.parse(
-        [
-          {
-            'class_name': 'daun',
-            'score': 0.88,
-            'bbox': [100, 50, 300, 250],
-            'format': 'xywh',
-          },
-        ],
-        frameWidth: 800,
-        frameHeight: 600,
-      );
-      expect(detections, hasLength(1));
-      expect(detections.first.x, closeTo(0.125, 0.0001));
-      expect(detections.first.y, closeTo(0.0833, 0.001));
-      expect(detections.first.width, closeTo(0.375, 0.0001));
-      expect(detections.first.height, closeTo(0.4167, 0.001));
-      expect(detections.first.isPest, isFalse);
-    });
-
-    test('converts pixel xyxy boxes explicitly', () {
-      final detections = DetectionParser.parse({
-        'frame_width': 800,
-        'frame_height': 600,
-        'detections': [
-          {
-            'label': 'kutu',
-            'confidence': 0.7,
-            'bbox': [100, 50, 300, 250],
-            'format': 'xyxy',
-          },
-        ],
-      });
-      expect(detections, hasLength(1));
-      expect(detections.first.width, closeTo(0.25, 0.0001));
-      expect(detections.first.height, closeTo(0.3333, 0.001));
-    });
-  });
-
-  group('MJPEG plumbing', () {
-    test('splits concatenated JPEG frames and ignores multipart headers', () {
-      final splitter = JpegFrameSplitter();
-      final first = _fakeJpeg([1, 2, 3]);
-      final second = _fakeJpeg([4, 5, 6]);
-      final header = '--frame\r\nContent-Type: image/jpeg\r\n\r\n'.codeUnits;
-      final frames = splitter.addChunk([
-        ...header,
-        ...first,
-        ...header,
-        ...second,
-      ]);
-      expect(frames, hasLength(2));
-      expect(frames.first, first);
-      expect(frames.last, second);
-    });
-
-    test('keeps an incomplete frame buffered until its end marker arrives', () {
-      final splitter = JpegFrameSplitter();
-      final jpeg = _fakeJpeg([9, 9, 9]);
-      final firstHalf = splitter.addChunk(jpeg.sublist(0, 4));
-      expect(firstHalf, isEmpty);
-      final secondHalf = splitter.addChunk(jpeg.sublist(4));
-      expect(secondHalf, hasLength(1));
-      expect(secondHalf.single, jpeg);
-    });
-
-    test('reads JPEG dimensions from the start-of-frame marker', () {
-      final size = readJpegSize(_jpegWithSize(800, 600));
-      expect(size, const Size(800, 600));
-    });
-  });
-}
 
 SensorReading _reading(DateTime time, {required double temperature}) {
   return SensorReading(
@@ -674,36 +572,4 @@ SensorReading _reading(DateTime time, {required double temperature}) {
     turbidity: 4,
     waterLevel: 60,
   );
-}
-
-Uint8List _fakeJpeg(List<int> payload) {
-  return Uint8List.fromList([0xFF, 0xD8, ...payload, 0xFF, 0xD9]);
-}
-
-Uint8List _jpegWithSize(int width, int height) {
-  return Uint8List.fromList([
-    0xFF,
-    0xD8,
-    0xFF,
-    0xC0,
-    0x00,
-    0x11,
-    0x08,
-    (height >> 8) & 0xFF,
-    height & 0xFF,
-    (width >> 8) & 0xFF,
-    width & 0xFF,
-    0x03,
-    0x01,
-    0x11,
-    0x00,
-    0x02,
-    0x11,
-    0x01,
-    0x03,
-    0x11,
-    0x01,
-    0xFF,
-    0xD9,
-  ]);
 }

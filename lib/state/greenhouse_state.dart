@@ -233,18 +233,13 @@ class GreenhouseState extends ChangeNotifier {
   // SENSOR READING INTERVAL
   // ==========================================================
 
-  int get sensorReadingIntervalMinutes =>
-      AppSettings.normalizeSensorReadingInterval(
-        _settings.settings.sensorReadingIntervalMinutes,
-      );
+  int get sensorReadingIntervalMinutes => 1;
 
   String get sensorReadingIntervalLabel =>
       '$sensorReadingIntervalMinutes menit';
 
   Duration get automaticRefreshInterval =>
-      Duration(
-        minutes: sensorReadingIntervalMinutes,
-      );
+      const Duration(minutes: 1);
 
   // ==========================================================
   // SENSOR STATUS
@@ -866,18 +861,9 @@ class GreenhouseState extends ChangeNotifier {
     // Do not run polling when application is inactive.
     if (!_appActive || _disposed) return;
 
-    // Read the selected interval from AppSettings.
-    //
-    // Supported values:
-    // 5  minutes
-    // 15 minutes
-    // 30 minutes
-    // 60 minutes
-    //
-    // This controls automatic refresh requests made by
-    // the mobile application to its data source.
-    //
-    // It does not change the ESP32 firmware sampling interval.
+    // Refresh application data once per minute.
+    // This polls the configured data source; it does not change
+    // the ESP32 firmware sampling or MQTT publish interval.
 
     final interval = automaticRefreshInterval;
 

@@ -13,7 +13,6 @@ import 'features/dashboard/dashboard_screen.dart';
 import 'features/pump_history/pump_history_screen.dart';
 import 'features/settings/settings_sheet.dart';
 import 'features/statistics/statistics_screen.dart';
-import 'features/vision/vision_screen.dart';
 import 'state/greenhouse_state.dart';
 
 class AppShell extends StatefulWidget {
@@ -70,7 +69,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   void _selectTab(int index) {
-    if (index < 0 || index > 3 || _index == index) return;
+    if (index < 0 || index > 2 || _index == index) return;
     tapHaptic();
     setState(() {
       _index = index;
@@ -79,8 +78,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final settings = widget.settings.settings;
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -114,11 +111,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                     ),
                     PumpHistoryScreen(
                       state: widget.state,
-                    ),
-                    VisionScreen(
-                      settings: settings,
-                      active: _index == 3 && _appActive,
-                      onOpenSettings: _openSettings,
                     ),
                   ],
                 ),
@@ -320,13 +312,6 @@ class _BottomNavBar extends StatelessWidget {
                 activeIcon: Icons.water_drop_rounded,
                 selected: index == 2,
                 onTap: () => onChanged(2),
-              ),
-              _NavTab(
-                label: 'Webcam',
-                icon: Icons.photo_camera_outlined,
-                activeIcon: Icons.photo_camera_rounded,
-                selected: index == 3,
-                onTap: () => onChanged(3),
               ),
             ],
           ),

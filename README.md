@@ -1,12 +1,12 @@
 # I-WILL Greenhouse Mobile App
 
-A modern, highly performant, and resilient Flutter-based mobile application designed for real-time greenhouse monitoring and IoT automation. The application is precisely adapted from the desktop/web version to fit the constraints, interactions, and design requirements of a native mobile experience.
+A Flutter-based mobile application for greenhouse monitoring and IoT automation. The application is precisely adapted from the desktop/web version to fit the constraints, interactions, and design requirements of a native mobile experience.
 
 ---
 
 ## 📱 Features
 
-The application features three main tabs with a clean and fluid navigation structure:
+The application features three main tabs for monitoring, analytics, and pump history:
 
 1. **Dashboard** (`/dashboard`):
    - Real-time IoT monitoring of essential agricultural sensors: Temperature, Humidity, pH, TDS, and Turbidity.
@@ -23,10 +23,9 @@ The application features three main tabs with a clean and fluid navigation struc
    - Time range filtering: **Hari Ini (Today), Minggu Ini (Week), and Bulan Ini (Month)**.
    - Professional Excel file (.xlsx) export and sheet formatting with structured sheets: "Data sensor", "Pemakaian aktuator", and "Info".
 
-3. **Vision Hub LIVE** (`/vision`):
-   - Real-time video stream feeding from an AI object detection server using a high-efficiency MJPEG parser.
-   - Live bounding-box overlay rendering object classifications (Leaves, Pests, Fruits) with high-precision confidence labels.
-   - FPS counter overlay and live WebSocket reconnection status monitoring.
+3. **Riwayat Pompa**:
+   - Daftar aktivitas pompa yang direkam aplikasi.
+   - Filter riwayat berdasarkan semua tanggal, hari ini, atau tanggal pilihan.
 
 ---
 
@@ -81,7 +80,6 @@ Built around the **Organic Agriculture & Modern Tech** philosophy, the mobile ap
   2. Otherwise, if a **Base URL API** is set, the app calls the backend `/api/weather` endpoint.
   3. Otherwise, the app calls the public BMKG endpoint (`api.bmkg.go.id/publik/prakiraan-cuaca?adm4=32.73.14.1002`).
   All three paths parse the same BMKG forecast fields (`temperature_c`/`t`, `weather_desc`, `humidity_percent`/`hu`, `wind_speed`/`ws`, `wind_direction`/`wd`, `local_datetime`, and the BMKG icon URL).
-- **Vision Hub**: MJPEG frames from `/video_feed`, with optional WebSocket metadata for normalized detection boxes and labels.
 
 ### BMKG API Key
 
@@ -104,7 +102,7 @@ lib/
 ├── features/              # Feature modules
 │   ├── dashboard/         # Dashboard monitoring, BMKG weather widget, and actuator controls
 │   ├── statistics/        # History time-series analytics and Excel exporter
-│   └── vision/            # WebSocket metadata parsing and MJPEG live stream client
+│   └── pump_history/      # Filterable pump activity history
 └── state/                 # Application lifecycle, state controllers, and REST polling
 ```
 

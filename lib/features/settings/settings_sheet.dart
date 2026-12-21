@@ -149,15 +149,11 @@ class _SettingsSheetState extends State<SettingsSheet> {
   late DataSourceMode _mode;
   late DemoScenario _scenario;
 
-  late int _intervalMinutes;
-
   String _timezone = 'WIB (UTC+7)';
 
   late final TextEditingController _greenhouseName;
   late final TextEditingController _greenhouseLocation;
 
-  late final TextEditingController _streamUrl;
-  late final TextEditingController _socketUrl;
   late final TextEditingController _bmkgKey;
 
   late final TextEditingController _mqttHost;
@@ -171,8 +167,6 @@ class _SettingsSheetState extends State<SettingsSheet> {
 
   final Map<String, bool> _notifications = {..._defaultNotifications};
 
-  String? _streamError;
-  String? _socketError;
   String? _profileError;
   String? _thresholdError;
   String? _saveError;
@@ -190,10 +184,6 @@ class _SettingsSheetState extends State<SettingsSheet> {
     _mode = settings.mode;
     _scenario = settings.demoScenario;
 
-    _intervalMinutes = settings.sensorReadingIntervalMinutes;
-
-    _streamUrl = TextEditingController(text: settings.visionStreamUrl);
-    _socketUrl = TextEditingController(text: settings.visionSocketUrl);
     _bmkgKey = TextEditingController(text: settings.bmkgApiKey);
 
     _mqttHost = TextEditingController(text: settings.mqttHost);
@@ -287,8 +277,6 @@ class _SettingsSheetState extends State<SettingsSheet> {
     _greenhouseName.dispose();
     _greenhouseLocation.dispose();
 
-    _streamUrl.dispose();
-    _socketUrl.dispose();
     _bmkgKey.dispose();
 
     _mqttHost.dispose();
@@ -395,26 +383,15 @@ class _SettingsSheetState extends State<SettingsSheet> {
 
     final profileError = _validateProfile();
 
-    final stream = _streamUrl.text.trim();
-    final socket = _socketUrl.text.trim();
-
-    final streamError = stream.isEmpty ? null : UrlRules.validateStream(stream);
-    final socketError = socket.isEmpty ? null : UrlRules.validateSocket(socket);
-
     final thresholdError = _validateThresholds();
 
     setState(() {
-      _streamError = streamError;
-      _socketError = socketError;
       _profileError = profileError;
       _thresholdError = thresholdError;
       _saveError = null;
     });
 
-    if (streamError != null ||
-        socketError != null ||
-        profileError != null ||
-        thresholdError != null) {
+    if (profileError != null || thresholdError != null) {
       return;
     }
 
@@ -446,10 +423,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
           : _mqttClientId.text.trim(),
       mqttUseSsl: _mqttUseSsl,
 
-      visionStreamUrl: stream,
-      visionSocketUrl: socket.isEmpty ? '' : UrlRules.normalizeSocket(socket),
       bmkgApiKey: _bmkgKey.text.trim(),
-      sensorReadingIntervalMinutes: _intervalMinutes,
     );
 
     try {
@@ -480,22 +454,6 @@ class _SettingsSheetState extends State<SettingsSheet> {
 
     setState(() {
       _profileError = null;
-    });
-  }
-
-  void _clearStreamError() {
-    if (_streamError == null) return;
-
-    setState(() {
-      _streamError = null;
-    });
-  }
-
-  void _clearSocketError() {
-    if (_socketError == null) return;
-
-    setState(() {
-      _socketError = null;
     });
   }
 
@@ -658,31 +616,12 @@ class _SettingsSheetState extends State<SettingsSheet> {
 
                   const SizedBox(height: 8),
 
-                  AppSegmented<int>(
-                    compact: true,
-                    options: const [
-                      SegmentOption(5, '5 menit'),
-                      SegmentOption(15, '15 menit'),
-                      SegmentOption(30, '30 menit'),
-                      SegmentOption(60, '1 jam'),
-                    ],
-                    selected: _intervalMinutes,
-                    onChanged: (value) {
-                      setState(() {
-                        _intervalMinutes = value;
-                      });
-                    },
-                  ),
-
-                  const SizedBox(height: 12),
-
                   const _Note(
                     icon: Icons.sync_rounded,
                     text:
-                        'Mengatur seberapa sering aplikasi mengambil data. '
-                        'Interval sampling sensor di firmware ESP32 tidak '
-                        'berubah. Nama, lokasi, dan zona waktu disimpan di '
-                        'perangkat ini.',
+                        'Aplikasi memuat ulang data secara otomatis setiap 1 menit. '
+                        'Interval sampling atau pengiriman data dari firmware ESP32 '
+                        'tetap diatur secara terpisah pada perangkat.',
                   ),
                 ],
               ),
@@ -899,58 +838,6 @@ class _SettingsSheetState extends State<SettingsSheet> {
                     text:
                         'Jangan bagikan key lewat screenshot atau pesan '
                         'publik.',
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            _SectionCard(
-              title: 'Vision Hub dan Kamera',
-              subtitle: 'Sumber video MJPEG dan WebSocket metadata deteksi.',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _SettingsTextField(
-                    controller: _streamUrl,
-                    label: 'URL stream MJPEG',
-                    hint: 'http://192.168.1.10:5000/video_feed',
-                    icon: Icons.videocam_outlined,
-                    keyboardType: TextInputType.url,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    textInputAction: TextInputAction.next,
-                    errorText: _streamError,
-                    helperText: 'Contoh: http://alamat-server:5000/video_feed',
-                    onChanged: (_) => _clearStreamError(),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  _SettingsTextField(
-                    controller: _socketUrl,
-                    label: 'URL WebSocket metadata (opsional)',
-                    hint: 'ws://192.168.1.10:5000/detections',
-                    icon: Icons.hub_outlined,
-                    keyboardType: TextInputType.url,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    textInputAction: TextInputAction.done,
-                    errorText: _socketError,
-                    helperText:
-                        'Dipakai untuk menerima kotak dan label deteksi.',
-                    onChanged: (_) => _clearSocketError(),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  const _Note(
-                    icon: Icons.visibility_outlined,
-                    text:
-                        'Video berasal dari stream MJPEG. Kotak dan label '
-                        'deteksi berasal dari WebSocket. Kosongkan URL '
-                        'WebSocket jika hanya ingin menampilkan video.',
                   ),
                 ],
               ),
