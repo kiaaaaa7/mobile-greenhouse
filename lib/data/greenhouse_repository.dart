@@ -681,7 +681,6 @@ class ApiClient {
         'description',
         'weather_desc',
         'desc',
-        'cuaca',
         'weather',
       };
       if (map.keys.any(weatherKeys.contains)) {
