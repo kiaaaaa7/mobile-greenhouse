@@ -243,6 +243,16 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- ------------------------------------------------------------
 -- DEFAULT SENSOR THRESHOLDS (idempotent upsert)
 -- ------------------------------------------------------------
+-- Remove old thresholds that are not configured in the current mobile app.
+-- (DHT2-DHT4, legacy kekeruhan alias, and BH1750 lux thresholds.)
+DELETE FROM sensor_settings
+WHERE parameter_key IN (
+    'suhu_dht2', 'rh_dht2',
+    'suhu_dht3', 'rh_dht3',
+    'suhu_dht4', 'rh_dht4',
+    'kekeruhan', 'lux1', 'lux2'
+);
+
 INSERT INTO sensor_settings
 (parameter_key, label, satuan, min_optimal, max_optimal)
 VALUES
