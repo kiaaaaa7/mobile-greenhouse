@@ -483,7 +483,9 @@ void main() {
     test(
       'demo mode falls back to simulated weather when BMKG is offline',
       () async {
-        final settings = SettingsController(initial: AppSettings.defaults);
+        final settings = SettingsController(
+          initial: AppSettings.defaults.copyWith(mode: DataSourceMode.demo),
+        );
         final client = MockClient(
           (request) async => throw http.ClientException('offline'),
         );

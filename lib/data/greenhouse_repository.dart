@@ -189,6 +189,15 @@ class ApiClient {
       }
 
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      final responseMap = _asMap(decoded);
+
+      // API Indonesia dapat mengembalikan HTTP 200 untuk respons bisnis gagal.
+      if (responseMap != null &&
+          _bool(responseMap['is_success'] ?? responseMap['success']) == false) {
+        throw GreenhouseApiException(
+          _string(responseMap['message']) ?? 'Permintaan data cuaca gagal.',
+        );
+      }
 
       final weatherMap = _findWeatherMap(decoded);
 
@@ -198,6 +207,7 @@ class ApiClient {
 
       final temperature = _number(
         weatherMap['temperature'] ??
+            weatherMap['temperature_c'] ??
             weatherMap['temp'] ??
             weatherMap['suhu'] ??
             weatherMap['t'],
@@ -221,8 +231,10 @@ class ApiClient {
             'Cuaca tidak tersedia',
         humidity: _number(
           weatherMap['humidity'] ??
+              weatherMap['humidity_percent'] ??
               weatherMap['kelembapan'] ??
-              weatherMap['rh'],
+              weatherMap['rh'] ??
+              weatherMap['hu'],
         ),
         windSpeed: _number(
           weatherMap['wind_speed'] ??
@@ -234,9 +246,13 @@ class ApiClient {
               weatherMap['windDirection'] ??
               weatherMap['wd'],
         ),
-        iconUrl: _string(weatherMap['icon'] ?? weatherMap['icon_url']),
+        iconUrl: _string(
+          weatherMap['icon'] ?? weatherMap['icon_url'] ?? weatherMap['image'],
+        ),
         observedAt: _date(
           weatherMap['datetime'] ??
+              weatherMap['observed_at'] ??
+              weatherMap['local_datetime'] ??
               weatherMap['timestamp'] ??
               weatherMap['time'],
         ),
@@ -646,10 +662,29 @@ class ApiClient {
     if (value is Map) {
       final map = _asMap(value) ?? {};
 
-      if (map.containsKey('temperature') ||
-          map.containsKey('temp') ||
-          map.containsKey('suhu') ||
-          map.containsKey('t')) {
+      // Nama field berbeda antara API backend, API Indonesia, dan BMKG.
+      const temperatureKeys = {
+        'temperature',
+        'temperature_c',
+        'temp',
+        'suhu',
+        't',
+      };
+
+      if (map.keys.any(temperatureKeys.contains)) {
+        return map;
+      }
+
+      // Tetap kembalikan objek cuaca agar payload tanpa suhu menghasilkan
+      // pesan validasi suhu, bukan pesan "data cuaca tidak ditemukan".
+      const weatherKeys = {
+        'description',
+        'weather_desc',
+        'desc',
+        'cuaca',
+        'weather',
+      };
+      if (map.keys.any(weatherKeys.contains)) {
         return map;
       }
 
@@ -674,12 +709,21 @@ class ApiClient {
   String _weatherLocation(dynamic value) {
     if (value is Map) {
       final map = _asMap(value) ?? {};
+      final rawLocation = map['location'] ?? map['lokasi'];
 
-      final location = _asMap(map['location'] ?? map['lokasi']);
+      if (rawLocation is String) {
+        final name = _string(rawLocation);
+        if (name != null) return name;
+      }
+
+      final location = _asMap(rawLocation);
 
       if (location != null) {
+        final name = _string(location['name']);
+        if (name != null) return name;
+
         final village = _string(location['desa']);
-        final city = _string(location['kotkab']);
+        final city = _normalizeWeatherCity(_string(location['kotkab']));
 
         if (village != null && city != null) {
           return '$village, $city';
@@ -696,6 +740,13 @@ class ApiClient {
       }
     }
 
+    if (value is List) {
+      for (final item in value) {
+        final found = _weatherLocationOrNull(item);
+        if (found != null) return found;
+      }
+    }
+
     return 'Bandung';
   }
 
@@ -703,8 +754,13 @@ class ApiClient {
     if (value is Map) {
       final map = _asMap(value) ?? {};
 
+      final name = _string(map['name']);
+      if (name != null && (name.contains(',') || name.contains('Bandung'))) {
+        return name;
+      }
+
       final village = _string(map['desa']);
-      final city = _string(map['kotkab']);
+      final city = _normalizeWeatherCity(_string(map['kotkab']));
 
       if (village != null && city != null) {
         return '$village, $city';
@@ -729,6 +785,15 @@ class ApiClient {
     }
 
     return null;
+  }
+
+  String? _normalizeWeatherCity(String? city) {
+    if (city == null) return null;
+
+    return city.replaceFirst(
+      RegExp(r'^(Kota|Kabupaten)\\s+', caseSensitive: false),
+      '',
+    );
   }
 
   // ==========================================================
