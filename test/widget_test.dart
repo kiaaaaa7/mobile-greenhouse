@@ -560,7 +560,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
-
+}
 
 SensorReading _reading(DateTime time, {required double temperature}) {
   return SensorReading(

@@ -901,12 +901,7 @@ class _SettingsTextField extends StatelessWidget {
     required this.label,
     required this.icon,
     this.hint,
-    this.keyboardType,
     this.textInputAction,
-    this.errorText,
-    this.helperText,
-    this.autocorrect = true,
-    this.enableSuggestions = true,
     this.onChanged,
   });
 
@@ -915,13 +910,8 @@ class _SettingsTextField extends StatelessWidget {
   final IconData icon;
 
   final String? hint;
-  final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
-  final String? errorText;
-  final String? helperText;
 
-  final bool autocorrect;
-  final bool enableSuggestions;
 
   final ValueChanged<String>? onChanged;
 
@@ -929,17 +919,12 @@ class _SettingsTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
-      keyboardType: keyboardType,
       textInputAction: textInputAction,
-      autocorrect: autocorrect,
-      enableSuggestions: enableSuggestions,
       onChanged: onChanged,
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
         prefixIcon: Icon(icon, size: 19),
-        errorText: errorText,
-        helperText: helperText,
       ),
     );
   }
