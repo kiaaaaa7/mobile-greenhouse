@@ -215,7 +215,7 @@ class _KpiTile extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppType.numeric(
-              18,
+              16.5,
               weight: 700,
               color: AppColors.ink,
             ),

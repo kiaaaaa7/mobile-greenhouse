@@ -94,7 +94,7 @@ class SensorCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppType.numeric(
-                              26,
+                              23,
                               weight: 700,
                               color: AppColors.ink,
                             ),
@@ -211,7 +211,7 @@ class SensorWideCard extends StatelessWidget {
                   Text(
                     valueText,
                     style: AppType.numeric(
-                      26,
+                      23,
                       weight: 700,
                       color: AppColors.ink,
                     ),

@@ -196,7 +196,7 @@ class WeatherWidget extends StatelessWidget {
                                     1,
                                   ),
                                   style: AppType.fraunces(
-                                    34,
+                                    32,
                                     weight: 600,
                                     color: AppColors.forestDeep,
                                   ).copyWith(

@@ -1560,7 +1560,7 @@ class _SummaryValue extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppType.numeric(
-            emphasized ? 19 : 17,
+            emphasized ? 17.5 : 15.5,
             weight: emphasized ? 700 : 600,
             color: emphasized
                 ? AppColors.leafDark

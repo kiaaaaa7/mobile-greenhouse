@@ -230,7 +230,7 @@ class WaterPanel extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: AppType.numeric(
-                                      35,
+                                      32,
                                       weight: 650,
                                       color: critical
                                           ? AppColors.danger
@@ -536,7 +536,7 @@ class _TankDetailSheet extends StatelessWidget {
                               ? '—'
                               : Fmt.number(level!, 0),
                           style: AppType.numeric(
-                            46,
+                            42,
                             weight: 650,
                             color: critical
                                 ? AppColors.danger
