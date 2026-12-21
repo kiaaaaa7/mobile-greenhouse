@@ -791,7 +791,7 @@ class ApiClient {
     if (city == null) return null;
 
     return city.replaceFirst(
-      RegExp(r'^(Kota|Kabupaten)\\s+', caseSensitive: false),
+      RegExp(r'^(Kota|Kabupaten)\s+', caseSensitive: false),
       '',
     );
   }
