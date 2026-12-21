@@ -17,13 +17,16 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- SENSOR LOGS
 -- One row represents one telemetry snapshot.
 -- Optional sensors use NULL when unavailable (not zero).
+-- Current mobile configuration actively reads DHT_01 and one BH1750.
+-- DHT2-DHT4 and the second lux channel are retained as optional DB fields.
+-- The mobile uses `turbidity`; `kekeruhan` is retained for the device/schema alias.
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS sensor_logs (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     suhu_dht1 DECIMAL(4,1) NOT NULL,
     rh_dht1 DECIMAL(4,1) NOT NULL,
-    suhu_dht2 DECIMAL(4,1) NOT NULL,
-    rh_dht2 DECIMAL(4,1) NOT NULL,
+    suhu_dht2 DECIMAL(4,1) NULL DEFAULT NULL,
+    rh_dht2 DECIMAL(4,1) NULL DEFAULT NULL,
     suhu_dht3 DECIMAL(4,1) NULL DEFAULT NULL,
     rh_dht3 DECIMAL(4,1) NULL DEFAULT NULL,
     suhu_dht4 DECIMAL(4,1) NULL DEFAULT NULL,
@@ -42,6 +45,109 @@ CREATE TABLE IF NOT EXISTS sensor_logs (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------
+-- UPGRADE EXISTING sensor_logs TABLES
+-- CREATE TABLE IF NOT EXISTS does not add missing columns.
+-- These conditional additions also work with MySQL 5.7 (Laragon).
+-- ------------------------------------------------------------
+SET @gh_monitor_sql = IF(
+    (SELECT COUNT(*) FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE()
+       AND TABLE_NAME = 'sensor_logs'
+       AND COLUMN_NAME = 'suhu_dht3') = 0,
+    'ALTER TABLE sensor_logs ADD COLUMN suhu_dht3 DECIMAL(4,1) NULL DEFAULT NULL',
+    'SELECT 1'
+);
+PREPARE gh_monitor_stmt FROM @gh_monitor_sql;
+EXECUTE gh_monitor_stmt;
+DEALLOCATE PREPARE gh_monitor_stmt;
+
+SET @gh_monitor_sql = IF(
+    (SELECT COUNT(*) FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE()
+       AND TABLE_NAME = 'sensor_logs'
+       AND COLUMN_NAME = 'rh_dht3') = 0,
+    'ALTER TABLE sensor_logs ADD COLUMN rh_dht3 DECIMAL(4,1) NULL DEFAULT NULL',
+    'SELECT 1'
+);
+PREPARE gh_monitor_stmt FROM @gh_monitor_sql;
+EXECUTE gh_monitor_stmt;
+DEALLOCATE PREPARE gh_monitor_stmt;
+
+SET @gh_monitor_sql = IF(
+    (SELECT COUNT(*) FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE()
+       AND TABLE_NAME = 'sensor_logs'
+       AND COLUMN_NAME = 'suhu_dht4') = 0,
+    'ALTER TABLE sensor_logs ADD COLUMN suhu_dht4 DECIMAL(4,1) NULL DEFAULT NULL',
+    'SELECT 1'
+);
+PREPARE gh_monitor_stmt FROM @gh_monitor_sql;
+EXECUTE gh_monitor_stmt;
+DEALLOCATE PREPARE gh_monitor_stmt;
+
+SET @gh_monitor_sql = IF(
+    (SELECT COUNT(*) FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE()
+       AND TABLE_NAME = 'sensor_logs'
+       AND COLUMN_NAME = 'rh_dht4') = 0,
+    'ALTER TABLE sensor_logs ADD COLUMN rh_dht4 DECIMAL(4,1) NULL DEFAULT NULL',
+    'SELECT 1'
+);
+PREPARE gh_monitor_stmt FROM @gh_monitor_sql;
+EXECUTE gh_monitor_stmt;
+DEALLOCATE PREPARE gh_monitor_stmt;
+
+SET @gh_monitor_sql = IF(
+    (SELECT COUNT(*) FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE()
+       AND TABLE_NAME = 'sensor_logs'
+       AND COLUMN_NAME = 'lux1') = 0,
+    'ALTER TABLE sensor_logs ADD COLUMN lux1 DECIMAL(7,1) NULL DEFAULT NULL',
+    'SELECT 1'
+);
+PREPARE gh_monitor_stmt FROM @gh_monitor_sql;
+EXECUTE gh_monitor_stmt;
+DEALLOCATE PREPARE gh_monitor_stmt;
+
+SET @gh_monitor_sql = IF(
+    (SELECT COUNT(*) FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE()
+       AND TABLE_NAME = 'sensor_logs'
+       AND COLUMN_NAME = 'lux2') = 0,
+    'ALTER TABLE sensor_logs ADD COLUMN lux2 DECIMAL(7,1) NULL DEFAULT NULL',
+    'SELECT 1'
+);
+PREPARE gh_monitor_stmt FROM @gh_monitor_sql;
+EXECUTE gh_monitor_stmt;
+DEALLOCATE PREPARE gh_monitor_stmt;
+
+SET @gh_monitor_sql = IF(
+    (SELECT COUNT(*) FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE()
+       AND TABLE_NAME = 'sensor_logs'
+       AND COLUMN_NAME = 'turbidity') = 0,
+    'ALTER TABLE sensor_logs ADD COLUMN turbidity DECIMAL(4,1) NULL DEFAULT NULL',
+    'SELECT 1'
+);
+PREPARE gh_monitor_stmt FROM @gh_monitor_sql;
+EXECUTE gh_monitor_stmt;
+DEALLOCATE PREPARE gh_monitor_stmt;
+
+-- Match optionality requested for currently unavailable DHT/LUX channels.
+-- The mobile app actively configures only DHT_01 and one BH1750 sensor.
+ALTER TABLE sensor_logs
+    MODIFY COLUMN suhu_dht2 DECIMAL(4,1) NULL DEFAULT NULL,
+    MODIFY COLUMN rh_dht2 DECIMAL(4,1) NULL DEFAULT NULL,
+    MODIFY COLUMN suhu_dht3 DECIMAL(4,1) NULL DEFAULT NULL,
+    MODIFY COLUMN rh_dht3 DECIMAL(4,1) NULL DEFAULT NULL,
+    MODIFY COLUMN suhu_dht4 DECIMAL(4,1) NULL DEFAULT NULL,
+    MODIFY COLUMN rh_dht4 DECIMAL(4,1) NULL DEFAULT NULL,
+    MODIFY COLUMN lux1 DECIMAL(7,1) NULL DEFAULT NULL,
+    MODIFY COLUMN lux2 DECIMAL(7,1) NULL DEFAULT NULL,
+    MODIFY COLUMN kekeruhan DECIMAL(4,1) NOT NULL DEFAULT 0.0,
+    MODIFY COLUMN turbidity DECIMAL(4,1) NULL DEFAULT NULL;
+
+-- ------------------------------------------------------------
 -- SENSOR SETTINGS
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS sensor_settings (
@@ -49,13 +155,19 @@ CREATE TABLE IF NOT EXISTS sensor_settings (
     parameter_key VARCHAR(50) NOT NULL,
     label VARCHAR(100) NOT NULL,
     satuan VARCHAR(20) NOT NULL,
-    min_optimal DECIMAL(7,2) NOT NULL,
-    max_optimal DECIMAL(7,2) NOT NULL,
+    min_optimal DECIMAL(10,2) NOT NULL,
+    max_optimal DECIMAL(10,2) NOT NULL,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
       ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_sensor_settings_parameter_key (parameter_key)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+ ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Existing installations may still have DECIMAL(6,2) or narrower columns.
+-- Widen both columns before inserting sensor thresholds (idempotent).
+ALTER TABLE sensor_settings
+    MODIFY COLUMN min_optimal DECIMAL(10,2) NOT NULL,
+    MODIFY COLUMN max_optimal DECIMAL(10,2) NOT NULL;
 
 -- ------------------------------------------------------------
 -- USERS: insert password hashes generated by backend password_hash().
@@ -136,19 +248,10 @@ INSERT INTO sensor_settings
 VALUES
 ('suhu_dht1', 'Suhu DHT22 1', '°C', 22.00, 30.00),
 ('rh_dht1', 'Kelembapan DHT22 1', '%', 60.00, 80.00),
-('suhu_dht2', 'Suhu DHT22 2', '°C', 22.00, 30.00),
-('rh_dht2', 'Kelembapan DHT22 2', '%', 60.00, 80.00),
-('suhu_dht3', 'Suhu DHT22 3', '°C', 22.00, 30.00),
-('rh_dht3', 'Kelembapan DHT22 3', '%', 60.00, 80.00),
-('suhu_dht4', 'Suhu DHT22 4', '°C', 22.00, 30.00),
-('rh_dht4', 'Kelembapan DHT22 4', '%', 60.00, 80.00),
-('ph', 'pH Air', 'pH', 5.80, 6.80),
-('kekeruhan', 'Kekeruhan', 'NTU', 0.00, 5.00),
-('turbidity', 'Turbidity', 'NTU', 0.00, 5.00),
-('tds', 'TDS', 'ppm', 700.00, 1000.00),
-('level_tangki', 'Level Tangki', '%', 30.00, 100.00),
-('lux1', 'Intensitas Cahaya 1', 'lux', 1000.00, 30000.00),
-('lux2', 'Intensitas Cahaya 2', 'lux', 1000.00, 30000.00)
+('ph', 'pH Air', 'pH', 5.50, 7.50),
+('tds', 'Nutrisi Air (TDS)', 'ppm', 500.00, 1500.00),
+('turbidity', 'Kekeruhan', 'NTU', 0.00, 10.00),
+('level_tangki', 'Level Tangki', '%', 40.00, 100.00)
 ON DUPLICATE KEY UPDATE
 label = VALUES(label),
 satuan = VALUES(satuan),
