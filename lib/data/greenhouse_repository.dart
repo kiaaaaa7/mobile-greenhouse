@@ -246,7 +246,7 @@ class ApiClient {
               weatherMap['windDirection'] ??
               weatherMap['wd'],
         ),
-        iconUrl: _string(
+        iconUrl: _resolveWeatherIconUrl(
           weatherMap['icon'] ?? weatherMap['icon_url'] ?? weatherMap['image'],
         ),
         observedAt: _date(
@@ -793,6 +793,28 @@ class ApiClient {
       RegExp(r'^(Kota|Kabupaten)\s+', caseSensitive: false),
       '',
     );
+  }
+
+  String? _resolveWeatherIconUrl(dynamic rawValue) {
+    final value = _string(rawValue);
+    if (value == null) return null;
+
+    final uri = Uri.tryParse(value);
+    if (uri == null) return value;
+
+    // URL absolut dari BMKG/API Indonesia tidak boleh diubah.
+    if (uri.hasScheme) return uri.toString();
+
+    // Protocol-relative URL mengikuti HTTPS pada endpoint cuaca.
+    if (value.startsWith('//')) return 'https:$value';
+
+    // Backend greenhouse mengirim path relatif, misalnya /storage/icon.svg.
+    final base = baseUrl.trim();
+    if (base.isNotEmpty) {
+      return Uri.parse(base).resolve(value).toString();
+    }
+
+    return value;
   }
 
   // ==========================================================
